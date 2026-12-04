@@ -1,0 +1,72 @@
+package com.repoinsight.github;
+
+import java.util.Optional;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+/**
+ * HTTP client for querying the GitHub REST API v3 using Spring's {@link RestClient}.
+ */
+@Component
+public class GitHubClient {
+
+    private static final String GITHUB_JSON_MEDIA_TYPE = "application/vnd.github+json";
+    private static final String GITHUB_RAW_MEDIA_TYPE = "application/vnd.github.raw+json";
+    private static final String GITHUB_API_VERSION = "2022-11-28";
+
+    private final RestClient restClient;
+
+    public GitHubClient(RestClient.Builder builder, GitHubProperties properties) {
+        RestClient.Builder configured = builder
+                .baseUrl(properties.baseUrl())
+                .defaultHeader(HttpHeaders.ACCEPT, GITHUB_JSON_MEDIA_TYPE)
+                .defaultHeader("X-GitHub-Api-Version", GITHUB_API_VERSION)
+                .defaultHeader(HttpHeaders.USER_AGENT, "RepoInsight-AI")
+                .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
+                    throw new GitHubApiException(
+                            response.getStatusCode(),
+                            "GitHub API request failed with status " + response.getStatusCode()
+                                    + " for " + request.getURI().getPath()
+                    );
+                });
+
+        if (properties.token() != null && !properties.token().isBlank()) {
+            configured.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + properties.token().trim());
+        }
+
+        this.restClient = configured.build();
+    }
+
+    public GitHubRepositoryResponse fetchRepository(String owner, String repo) {
+        return restClient.get()
+                .uri("/repos/{owner}/{repo}", owner, repo)
+                .retrieve()
+                .body(GitHubRepositoryResponse.class);
+    }
+
+    public GitHubTreeResponse fetchRepositoryTree(String owner, String repo, String branch) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/repos/{owner}/{repo}/git/trees/{branch}")
+                        .queryParam("recursive", 1)
+                        .build(owner, repo, branch))
+                .retrieve()
+                .body(GitHubTreeResponse.class);
+    }
+
+    public String fetchFileContent(String owner, String repo, String path, String ref) {
+        return restClient.get()
+                .uri(uriBuilder -> {
+                    uriBuilder.path("/repos/{owner}/{repo}/contents/{path}");
+                    Optional.ofNullable(ref)
+                            .filter(r -> !r.isBlank())
+                            .ifPresent(r -> uriBuilder.queryParam("ref", r));
+                    return uriBuilder.build(owner, repo, path);
+                })
+                .header(HttpHeaders.ACCEPT, GITHUB_RAW_MEDIA_TYPE)
+                .retrieve()
+                .body(String.class);
+    }
+}
