@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record AiProperties(
         String baseUrl,
         String apiKey,
-        String model
+        String model,
+        String embeddingModel
 ) {
 }

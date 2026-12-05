@@ -67,6 +67,29 @@ public class OmniRouteClient {
         }
     }
 
+    public float[] embed(String text) {
+        EmbeddingRequest request = new EmbeddingRequest(properties.embeddingModel(), text);
+
+        try {
+            EmbeddingResponse response = restClient.post()
+                    .uri("/embeddings")
+                    .body(request)
+                    .retrieve()
+                    .body(EmbeddingResponse.class);
+
+            if (response == null || response.data() == null || response.data().isEmpty()
+                    || response.data().getFirst().embedding() == null) {
+                throw new AiClientException("AI gateway returned an empty embedding response");
+            }
+
+            return response.data().getFirst().embedding();
+        } catch (AiClientException ex) {
+            throw ex;
+        } catch (RestClientException ex) {
+            throw new AiClientException("Failed to reach AI gateway at " + properties.baseUrl(), ex);
+        }
+    }
+
     public String getConfiguredModel() {
         return properties.model();
     }
