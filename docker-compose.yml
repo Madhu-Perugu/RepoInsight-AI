@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: repoinsight-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-repoinsight}
+      POSTGRES_USER: ${DB_USER:-repoinsight}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-repoinsight}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-repoinsight} -d ${DB_NAME:-repoinsight}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
