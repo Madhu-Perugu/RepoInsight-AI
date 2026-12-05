@@ -1,0 +1,117 @@
+package com.repoinsight.rag;
+
+import com.repoinsight.ai.OmniRouteClient;
+import com.repoinsight.persistence.CodeChunk;
+import com.repoinsight.persistence.CodeChunkStore;
+import com.repoinsight.persistence.IndexedRepository;
+import com.repoinsight.persistence.IndexedRepositoryStore;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+
+/**
+ * Provides semantic code search and Retrieval-Augmented Generation (RAG) Q&A
+ * over indexed GitHub repositories.
+ */
+@Service
+public class RepositoryQaService {
+
+    private static final String SYSTEM_PROMPT = """
+            You are RepoInsight AI, a senior software architect.
+            Answer the user's question about the repository strictly using the provided code snippets.
+            Cite file paths when referencing specific classes or behavior.
+            If the provided snippets do not contain enough information, state that clearly.
+            """;
+
+    private final IndexedRepositoryStore repositoryStore;
+    private final CodeChunkStore codeChunkStore;
+    private final OmniRouteClient omniRouteClient;
+
+    public RepositoryQaService(
+            IndexedRepositoryStore repositoryStore,
+            CodeChunkStore codeChunkStore,
+            OmniRouteClient omniRouteClient
+    ) {
+        this.repositoryStore = repositoryStore;
+        this.codeChunkStore = codeChunkStore;
+        this.omniRouteClient = omniRouteClient;
+    }
+
+    public List<CodeReference> search(String owner, String repo, String query, int topK) {
+        int clampedTopK = topK <= 0
+                ? RepositoryQuestionRequest.DEFAULT_TOP_K
+                : Math.min(topK, RepositoryQuestionRequest.MAX_TOP_K);
+        return findRelevantReferences(owner, repo, query, clampedTopK);
+    }
+
+    public RepositoryQuestionResponse ask(String owner, String repo, RepositoryQuestionRequest request) {
+        String fullName = owner + "/" + repo;
+        List<CodeReference> references = findRelevantReferences(
+                owner,
+                repo,
+                request.question(),
+                request.effectiveTopK()
+        );
+
+        if (references.isEmpty()) {
+            return new RepositoryQuestionResponse(
+                    fullName,
+                    request.question(),
+                    omniRouteClient.getConfiguredModel(),
+                    "No indexed code chunks with embeddings were found for '" + fullName
+                            + "'. Re-index the repository with generateEmbeddings=true.",
+                    references
+            );
+        }
+
+        String context = references.stream()
+                .map(ref -> """
+                        ### File: %s (chunk %d, similarity: %.4f)
+                        ```
+                        %s
+                        ```
+                        """.formatted(
+                        ref.filePath(),
+                        ref.chunkIndex(),
+                        ref.similarity() != null ? ref.similarity() : 0.0,
+                        ref.content()
+                ))
+                .collect(Collectors.joining("\n"));
+
+        String userPrompt = """
+                Repository: %s
+                Question: %s
+
+                Relevant Code Snippets:
+                %s
+                """.formatted(fullName, request.question(), context);
+
+        String answer = omniRouteClient.chat(SYSTEM_PROMPT, userPrompt);
+
+        return new RepositoryQuestionResponse(
+                fullName,
+                request.question(),
+                omniRouteClient.getConfiguredModel(),
+                answer,
+                references
+        );
+    }
+
+    private List<CodeReference> findRelevantReferences(String owner, String repo, String query, int topK) {
+        String fullName = owner + "/" + repo;
+        IndexedRepository indexedRepo = repositoryStore.findByFullName(fullName)
+                .orElseThrow(() -> new RepositoryNotIndexedException(fullName));
+
+        float[] queryEmbedding = omniRouteClient.embed(query);
+        List<CodeChunk> chunks = codeChunkStore.findSimilarChunks(indexedRepo.id(), queryEmbedding, topK);
+
+        return chunks.stream()
+                .map(chunk -> new CodeReference(
+                        chunk.filePath(),
+                        chunk.chunkIndex(),
+                        chunk.similarity(),
+                        chunk.content()
+                ))
+                .toList();
+    }
+}

@@ -2,6 +2,7 @@ package com.repoinsight.common;
 
 import com.repoinsight.ai.AiClientException;
 import com.repoinsight.github.GitHubApiException;
+import com.repoinsight.rag.RepositoryNotIndexedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -24,6 +25,13 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleAiClientException(AiClientException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, ex.getMessage());
         problem.setTitle("AI Gateway Error");
+        return problem;
+    }
+
+    @ExceptionHandler(RepositoryNotIndexedException.class)
+    public ProblemDetail handleRepositoryNotIndexed(RepositoryNotIndexedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Repository Not Indexed");
         return problem;
     }
 }
