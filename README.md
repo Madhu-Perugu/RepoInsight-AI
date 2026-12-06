@@ -69,6 +69,7 @@ Base URL: `http://localhost:8080/api/v1`
 | `GET` | `/repositories/{owner}/{repo}/search?query=...&topK=5` | Semantic code search over indexed chunks |
 | `POST` | `/repositories/{owner}/{repo}/ask` | Ask a RAG question grounded in indexed code |
 | `POST` | `/repositories/{owner}/{repo}/audit` | Generate a repository-wide audit report |
+| `POST` | `/repositories/{owner}/{repo}/pulls/{pullNumber}/review` | AI code review of a GitHub Pull Request's diffs |
 
 ### Example Workflow
 ```bash

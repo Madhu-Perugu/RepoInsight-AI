@@ -1,6 +1,8 @@
 package com.repoinsight.github;
 
+import java.util.List;
 import java.util.Optional;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -68,5 +70,24 @@ public class GitHubClient {
                 .header(HttpHeaders.ACCEPT, GITHUB_RAW_MEDIA_TYPE)
                 .retrieve()
                 .body(String.class);
+    }
+
+    public GitHubPullRequestResponse fetchPullRequest(String owner, String repo, int pullNumber) {
+        return restClient.get()
+                .uri("/repos/{owner}/{repo}/pulls/{pullNumber}", owner, repo, pullNumber)
+                .retrieve()
+                .body(GitHubPullRequestResponse.class);
+    }
+
+    public List<GitHubPullRequestFile> fetchPullRequestFiles(String owner, String repo, int pullNumber) {
+        List<GitHubPullRequestFile> files = restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/repos/{owner}/{repo}/pulls/{pullNumber}/files")
+                        .queryParam("per_page", 100)
+                        .build(owner, repo, pullNumber))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {
+                });
+        return files != null ? files : List.of();
     }
 }
