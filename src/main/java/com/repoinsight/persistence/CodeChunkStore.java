@@ -78,6 +78,13 @@ public class CodeChunkStore {
                 .update();
     }
 
+    public long countByRepositoryId(long repositoryId) {
+        return jdbcClient.sql("SELECT COUNT(*) FROM code_chunks WHERE repository_id = :repositoryId")
+                .param("repositoryId", repositoryId)
+                .query(Long.class)
+                .single();
+    }
+
     static String toVectorLiteral(float[] embedding) {
         if (embedding == null || embedding.length == 0) {
             throw new IllegalArgumentException("Embedding vector must not be null or empty");

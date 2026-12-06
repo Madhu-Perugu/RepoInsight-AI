@@ -1,0 +1,89 @@
+# RepoInsight AI
+
+AI-powered GitHub repository intelligence platform built with **Java 25**, **Spring Boot 4**, **PostgreSQL + pgvector**, and **OmniRoute / Google Gemini**.
+
+---
+
+## Features
+
+- **GitHub Repository Ingestion**: Fetch repository metadata, recursive file trees, and raw source files via the GitHub REST API v3.
+- **Chunking & Embeddings Pipeline**: Filter indexable source/config files, split into overlapping chunks, generate vector embeddings, and persist in PostgreSQL + `pgvector`.
+- **Semantic Code Search & RAG Q&A**: Query indexed repositories using cosine similarity search (`<=>`) and answer architecture/code questions grounded in retrieved code snippets.
+- **On-Demand File Analysis**: Analyze any individual file in a repository for bugs, edge cases, and improvements.
+- **Repository-Wide Audit Reports**: Generate structured `FULL`, `ARCHITECTURE`, `BUGS`, or `IMPROVEMENTS` reports across representative repository chunks.
+- **Index Management**: List indexed repositories, check chunk counts/status, and remove stale indexes.
+
+---
+
+## Tech Stack
+
+- **Java 25** & **Spring Boot 4.1.3** (`spring-boot-starter-webmvc`, `spring-boot-starter-restclient`, `spring-boot-starter-validation`, `spring-boot-starter-jdbc`)
+- **PostgreSQL 17 + pgvector** (`HNSW` cosine index on `vector(768)`)
+- **OmniRoute / Gemini** (OpenAI-compatible `/chat/completions` and `/embeddings`)
+- **Maven 3.9+**
+
+---
+
+## Quick Start
+
+### 1. Start PostgreSQL with pgvector
+```bash
+docker compose up -d
+```
+
+### 2. Configure Environment Variables (Optional)
+| Variable | Default | Description |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/repoinsight` | PostgreSQL JDBC URL |
+| `DB_USER` | `repoinsight` | Database username |
+| `DB_PASSWORD` | `repoinsight` | Database password |
+| `DB_INIT_MODE` | `always` | SQL schema initialization (`always` / `never`) |
+| `GITHUB_TOKEN` | *(empty)* | GitHub PAT for higher rate limits / private repos |
+| `AI_BASE_URL` | `http://localhost:20128/v1` | OmniRoute or OpenAI-compatible Gemini base URL |
+| `AI_API_KEY` | *(empty)* | API key for the AI gateway (if required) |
+| `AI_MODEL` | `gemini-2.5-flash` | Chat completion model |
+| `AI_EMBEDDING_MODEL` | `text-embedding-004` | Embedding model |
+
+### 3. Run Tests & Start the Application
+```bash
+mvn test
+mvn spring-boot:run
+```
+
+---
+
+## REST API Reference
+
+Base URL: `http://localhost:8080/api/v1`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/health` | Application liveness status |
+| `GET` | `/repositories/{owner}/{repo}` | Fetch live GitHub metadata & file tree |
+| `GET` | `/repositories/{owner}/{repo}/files?path=...` | Fetch raw file content from GitHub |
+| `POST` | `/repositories/{owner}/{repo}/analyze` | Analyze a single file via OmniRoute/Gemini |
+| `POST` | `/repositories/{owner}/{repo}/index` | Index, chunk, and embed a repository |
+| `GET` | `/repositories` | List all indexed repositories |
+| `GET` | `/repositories/{owner}/{repo}/status` | Check index status and chunk count |
+| `DELETE` | `/repositories/{owner}/{repo}` | Delete an indexed repository and its chunks |
+| `GET` | `/repositories/{owner}/{repo}/search?query=...&topK=5` | Semantic code search over indexed chunks |
+| `POST` | `/repositories/{owner}/{repo}/ask` | Ask a RAG question grounded in indexed code |
+| `POST` | `/repositories/{owner}/{repo}/audit` | Generate a repository-wide audit report |
+
+### Example Workflow
+```bash
+# 1. Index a repository
+curl -X POST http://localhost:8080/api/v1/repositories/octocat/Hello-World/index \
+  -H "Content-Type: application/json" \
+  -d '{"maxFiles": 30, "generateEmbeddings": true}'
+
+# 2. Ask an architecture or code question (RAG)
+curl -X POST http://localhost:8080/api/v1/repositories/octocat/Hello-World/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What does this repository do?", "topK": 5}'
+
+# 3. Generate a full architecture & bug audit report
+curl -X POST http://localhost:8080/api/v1/repositories/octocat/Hello-World/audit \
+  -H "Content-Type: application/json" \
+  -d '{"focus": "FULL", "maxChunks": 15}'
+```
