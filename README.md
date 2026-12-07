@@ -56,6 +56,8 @@ mvn spring-boot:run
 
 Base URL: `http://localhost:8080/api/v1`
 
+Interactive API docs (Swagger UI): `http://localhost:8080/swagger-ui.html` (OpenAPI spec at `/v3/api-docs`).
+
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/health` | Application liveness status |

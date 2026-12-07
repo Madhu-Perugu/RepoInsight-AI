@@ -1,5 +1,7 @@
 package com.repoinsight.rag;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/repositories/{owner}/{repo}")
+@Tag(name = "Semantic Search & RAG Q&A", description = "Vector similarity search and grounded repository Q&A")
 public class RepositoryQaController {
 
     private final RepositoryQaService qaService;
@@ -24,6 +27,7 @@ public class RepositoryQaController {
     }
 
     @PostMapping("/ask")
+    @Operation(summary = "Ask a question about an indexed repository using RAG")
     public RepositoryQuestionResponse ask(
             @PathVariable String owner,
             @PathVariable String repo,
@@ -33,6 +37,7 @@ public class RepositoryQaController {
     }
 
     @GetMapping("/search")
+    @Operation(summary = "Search indexed code chunks by semantic similarity")
     public List<CodeReference> search(
             @PathVariable String owner,
             @PathVariable String repo,

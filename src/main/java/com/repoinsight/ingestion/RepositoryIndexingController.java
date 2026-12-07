@@ -1,5 +1,7 @@
 package com.repoinsight.ingestion;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/repositories/{owner}/{repo}/index")
+@Tag(name = "Ingestion & Indexing", description = "Index, chunk, and embed GitHub repositories into pgvector")
 public class RepositoryIndexingController {
 
     private final RepositoryIndexingService indexingService;
@@ -20,6 +23,7 @@ public class RepositoryIndexingController {
     }
 
     @PostMapping
+    @Operation(summary = "Index a repository's source files and generate embeddings")
     public IndexingResult indexRepository(
             @PathVariable String owner,
             @PathVariable String repo,
