@@ -24,6 +24,9 @@ class RepositoryIndexingControllerTest {
     @MockitoBean
     private RepositoryIndexingService indexingService;
 
+    @MockitoBean
+    private AsyncIndexingService asyncIndexingService;
+
     @Test
     void indexRepositoryReturnsIndexingSummary() throws Exception {
         IndexingResult result = new IndexingResult(
@@ -51,5 +54,28 @@ class RepositoryIndexingControllerTest {
                 .andExpect(jsonPath("$.filesProcessed").value(3))
                 .andExpect(jsonPath("$.chunksStored").value(5))
                 .andExpect(jsonPath("$.embeddingsGenerated").value(true));
+    }
+
+    @Test
+    void indexRepositoryAsyncReturnsAcceptedWithJob() throws Exception {
+        IndexingJob job = new IndexingJob(
+                "job-123",
+                "octocat/Hello-World",
+                "main",
+                IndexingJobStatus.QUEUED,
+                null,
+                null,
+                Instant.now(),
+                Instant.now(),
+                null
+        );
+
+        when(asyncIndexingService.startIndexing(eq("octocat"), eq("Hello-World"), any()))
+                .thenReturn(job);
+
+        mockMvc.perform(post("/api/v1/repositories/octocat/Hello-World/index/async"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.jobId").value("job-123"))
+                .andExpect(jsonPath("$.status").value("QUEUED"));
     }
 }

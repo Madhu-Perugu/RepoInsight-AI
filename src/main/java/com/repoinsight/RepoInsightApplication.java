@@ -3,12 +3,14 @@ package com.repoinsight;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * Entry point for the RepoInsight AI Spring Boot application.
  */
 @SpringBootApplication
 @ConfigurationPropertiesScan
+@EnableAsync
 public class RepoInsightApplication {
 
     public static void main(String[] args) {

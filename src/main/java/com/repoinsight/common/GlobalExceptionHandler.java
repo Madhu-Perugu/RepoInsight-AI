@@ -2,6 +2,7 @@ package com.repoinsight.common;
 
 import com.repoinsight.ai.AiClientException;
 import com.repoinsight.github.GitHubApiException;
+import com.repoinsight.ingestion.IndexingJobNotFoundException;
 import com.repoinsight.rag.RepositoryNotIndexedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -32,6 +33,13 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleRepositoryNotIndexed(RepositoryNotIndexedException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Repository Not Indexed");
+        return problem;
+    }
+
+    @ExceptionHandler(IndexingJobNotFoundException.class)
+    public ProblemDetail handleIndexingJobNotFound(IndexingJobNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Indexing Job Not Found");
         return problem;
     }
 }

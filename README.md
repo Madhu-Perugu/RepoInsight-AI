@@ -65,6 +65,9 @@ Interactive API docs (Swagger UI): `http://localhost:8080/swagger-ui.html` (Open
 | `GET` | `/repositories/{owner}/{repo}/files?path=...` | Fetch raw file content from GitHub |
 | `POST` | `/repositories/{owner}/{repo}/analyze` | Analyze a single file via OmniRoute/Gemini |
 | `POST` | `/repositories/{owner}/{repo}/index` | Index, chunk, and embed a repository |
+| `POST` | `/repositories/{owner}/{repo}/index/async` | Queue an asynchronous indexing job (`202 Accepted`) |
+| `GET` | `/index-jobs` | List all asynchronous indexing jobs |
+| `GET` | `/index-jobs/{jobId}` | Check status/result of an indexing job |
 | `GET` | `/repositories` | List all indexed repositories |
 | `GET` | `/repositories/{owner}/{repo}/status` | Check index status and chunk count |
 | `DELETE` | `/repositories/{owner}/{repo}` | Delete an indexed repository and its chunks |
