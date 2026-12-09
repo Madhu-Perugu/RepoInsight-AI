@@ -26,9 +26,15 @@ AI-powered GitHub repository intelligence platform built with **Java 25**, **Spr
 
 ## Quick Start
 
-### 1. Start PostgreSQL with pgvector
+### 1. Run the Full Stack with Docker Compose (Recommended)
 ```bash
-docker compose up -d
+docker compose up --build -d
+```
+This starts **PostgreSQL 17 + pgvector** and the **RepoInsight AI** Spring Boot service on `http://localhost:8080`.
+
+To run only PostgreSQL in Docker and the backend locally via Maven:
+```bash
+docker compose up -d postgres
 ```
 
 ### 2. Configure Environment Variables (Optional)

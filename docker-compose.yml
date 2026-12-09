@@ -16,5 +16,26 @@ services:
       timeout: 5s
       retries: 5
 
+  app:
+    build: .
+    container_name: repoinsight-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-repoinsight}
+      DB_USER: ${DB_USER:-repoinsight}
+      DB_PASSWORD: ${DB_PASSWORD:-repoinsight}
+      DB_INIT_MODE: always
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      AI_BASE_URL: ${AI_BASE_URL:-http://host.docker.internal:20128/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gemini-2.5-flash}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-text-embedding-004}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   pgdata:
