@@ -67,6 +67,8 @@ Interactive API docs (Swagger UI): `http://localhost:8080/swagger-ui.html` (Open
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/health` | Application liveness status |
+| `GET` | `/actuator/health` *(root)* | Spring Boot Actuator health & readiness probes (`db`, `omniroute`) |
+| `GET` | `/actuator/metrics` *(root)* | JVM, HTTP, and JDBC metrics |
 | `GET` | `/repositories/{owner}/{repo}` | Fetch live GitHub metadata & file tree |
 | `GET` | `/repositories/{owner}/{repo}/files?path=...` | Fetch raw file content from GitHub |
 | `POST` | `/repositories/{owner}/{repo}/analyze` | Analyze a single file via OmniRoute/Gemini |
