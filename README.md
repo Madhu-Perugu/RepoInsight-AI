@@ -49,6 +49,8 @@ docker compose up -d postgres
 | `AI_API_KEY` | *(empty)* | API key for the AI gateway (if required) |
 | `AI_MODEL` | `gemini-2.5-flash` | Chat completion model |
 | `AI_EMBEDDING_MODEL` | `text-embedding-004` | Embedding model |
+| `APP_API_KEY` | *(empty)* | Optional API key (`X-API-Key` or `Bearer`) to protect `/api/v1/**` |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Comma-separated allowed CORS origins |
 
 ### 3. Run Tests & Start the Application
 ```bash
