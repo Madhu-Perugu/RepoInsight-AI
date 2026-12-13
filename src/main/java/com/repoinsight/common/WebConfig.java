@@ -1,5 +1,6 @@
 package com.repoinsight.common;
 
+import com.repoinsight.webhook.WebhookProperties;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -10,7 +11,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * Configures Cross-Origin Resource Sharing (CORS) for frontend clients.
  */
 @Configuration
-@EnableConfigurationProperties(SecurityProperties.class)
+@EnableConfigurationProperties({SecurityProperties.class, WebhookProperties.class})
 public class WebConfig implements WebMvcConfigurer {
 
     private final SecurityProperties securityProperties;

@@ -45,6 +45,7 @@ docker compose up -d postgres
 | `DB_PASSWORD` | `repoinsight` | Database password |
 | `DB_INIT_MODE` | `always` | SQL schema initialization (`always` / `never`) |
 | `GITHUB_TOKEN` | *(empty)* | GitHub PAT for higher rate limits / private repos |
+| `GITHUB_WEBHOOK_SECRET` | *(empty)* | HMAC-SHA256 secret for verifying GitHub webhooks |
 | `AI_BASE_URL` | `http://localhost:20128/v1` | OmniRoute or OpenAI-compatible Gemini base URL |
 | `AI_API_KEY` | *(empty)* | API key for the AI gateway (if required) |
 | `AI_MODEL` | `gemini-2.5-flash` | Chat completion model |
@@ -85,6 +86,7 @@ Interactive API docs (Swagger UI): `http://localhost:8080/swagger-ui.html` (Open
 | `POST` | `/repositories/{owner}/{repo}/ask` | Ask a RAG question grounded in indexed code |
 | `POST` | `/repositories/{owner}/{repo}/audit` | Generate a repository-wide audit report |
 | `POST` | `/repositories/{owner}/{repo}/pulls/{pullNumber}/review` | AI code review of a GitHub Pull Request's diffs |
+| `POST` | `/webhooks/github` | GitHub webhook listener (`ping`, `push` auto-re-index) |
 
 ### Example Workflow
 ```bash

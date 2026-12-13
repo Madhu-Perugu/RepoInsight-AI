@@ -39,7 +39,9 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
             return true;
         }
         String path = request.getRequestURI();
-        return !path.startsWith("/api/") || path.equals("/api/v1/health");
+        return !path.startsWith("/api/")
+                || path.equals("/api/v1/health")
+                || path.equals("/api/v1/webhooks/github");
     }
 
     @Override
