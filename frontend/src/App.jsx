@@ -1,0 +1,390 @@
+import React, { useEffect, useState } from 'react';
+import { api } from './api.js';
+
+const TABS = [
+  { id: 'overview', label: 'Repositories & Index' },
+  { id: 'ask', label: 'RAG Q&A' },
+  { id: 'search', label: 'Semantic Search' },
+  { id: 'audit', label: 'Audit Report' },
+  { id: 'pr', label: 'PR Review' },
+  { id: 'jobs', label: 'Indexing Jobs' }
+];
+
+export default function App() {
+  const [tab, setTab] = useState('overview');
+  const [owner, setOwner] = useState('octocat');
+  const [repo, setRepo] = useState('Hello-World');
+  const [apiKey, setApiKey] = useState('');
+  const [health, setHealth] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const [repos, setRepos] = useState([]);
+  const [jobs, setJobs] = useState([]);
+  const [maxFiles, setMaxFiles] = useState(30);
+  const [generateEmbeddings, setGenerateEmbeddings] = useState(true);
+
+  const [question, setQuestion] = useState('');
+  const [qaResult, setQaResult] = useState(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+
+  const [auditFocus, setAuditFocus] = useState('FULL');
+  const [auditResult, setAuditResult] = useState(null);
+
+  const [prNumber, setPrNumber] = useState('1');
+  const [prFocus, setPrFocus] = useState('');
+  const [prResult, setPrResult] = useState(null);
+
+  useEffect(() => {
+    api.health().then(() => setHealth('UP')).catch(() => setHealth('DOWN'));
+  }, []);
+
+  async function runAction(fn) {
+    setError('');
+    setLoading(true);
+    try {
+      await fn();
+    } catch (err) {
+      setError(err.message || 'Unexpected error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const loadRepos = () => runAction(async () => setRepos(await api.listRepositories(apiKey)));
+  const loadJobs = () => runAction(async () => setJobs(await api.listJobs(apiKey)));
+
+  useEffect(() => {
+    if (tab === 'overview') loadRepos();
+    if (tab === 'jobs') loadJobs();
+  }, [tab]);
+
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand">
+          RepoInsight <span>AI</span>
+        </div>
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            className={`nav-btn ${tab === item.id ? 'active' : ''}`}
+            onClick={() => {
+              setError('');
+              setTab(item.id);
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <div className="repo-inputs">
+            <input value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="owner" />
+            <span className="muted">/</span>
+            <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="repository" />
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="Optional X-API-Key"
+            />
+          </div>
+          <span className={`pill ${health === 'UP' ? 'up' : 'down'}`}>
+            Backend: {health || '...'}
+          </span>
+        </header>
+
+        <main className="content">
+          {error && <div className="error-box">{error}</div>}
+
+          {tab === 'overview' && (
+            <>
+              <section className="card">
+                <h2>Index Repository (Async)</h2>
+                <div className="row">
+                  <label className="muted">
+                    Max files:{' '}
+                    <input
+                      type="number"
+                      min="1"
+                      max="200"
+                      value={maxFiles}
+                      onChange={(e) => setMaxFiles(Number(e.target.value))}
+                      style={{ width: 90 }}
+                    />
+                  </label>
+                  <label className="muted row">
+                    <input
+                      type="checkbox"
+                      checked={generateEmbeddings}
+                      onChange={(e) => setGenerateEmbeddings(e.target.checked)}
+                    />
+                    Generate embeddings
+                  </label>
+                  <button
+                    className="btn"
+                    disabled={loading}
+                    onClick={() =>
+                      runAction(async () => {
+                        await api.indexRepositoryAsync(
+                          owner,
+                          repo,
+                          { maxFiles, generateEmbeddings },
+                          apiKey
+                        );
+                        setTab('jobs');
+                      })
+                    }
+                  >
+                    Queue Indexing Job
+                  </button>
+                </div>
+              </section>
+
+              <section className="card">
+                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+                  <h2 style={{ margin: 0 }}>Indexed Repositories</h2>
+                  <button className="btn btn-secondary" onClick={loadRepos} disabled={loading}>
+                    Refresh
+                  </button>
+                </div>
+                {repos.length === 0 ? (
+                  <p className="muted">No indexed repositories yet.</p>
+                ) : (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Repository</th>
+                        <th>Branch</th>
+                        <th>Language</th>
+                        <th>Chunks</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {repos.map((item) => (
+                        <tr key={item.fullName}>
+                          <td>{item.fullName}</td>
+                          <td>{item.defaultBranch}</td>
+                          <td>{item.language || '—'}</td>
+                          <td>{item.chunkCount}</td>
+                          <td>
+                            <button
+                              className="btn btn-danger"
+                              onClick={() =>
+                                runAction(async () => {
+                                  const [o, r] = item.fullName.split('/');
+                                  await api.deleteRepository(o, r, apiKey);
+                                  setRepos(await api.listRepositories(apiKey));
+                                })
+                              }
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </section>
+            </>
+          )}
+
+          {tab === 'ask' && (
+            <section className="card">
+              <h2>Ask the Repository (RAG)</h2>
+              <textarea
+                placeholder="Ask an architecture, bug, or behavior question..."
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+              />
+              <div className="row" style={{ marginTop: 12 }}>
+                <button
+                  className="btn"
+                  disabled={loading || !question.trim()}
+                  onClick={() =>
+                    runAction(async () =>
+                      setQaResult(await api.ask(owner, repo, { question, topK: 5 }, apiKey))
+                    )
+                  }
+                >
+                  Ask RepoInsight AI
+                </button>
+              </div>
+              {qaResult && (
+                <div style={{ marginTop: 16 }}>
+                  <div className="muted" style={{ marginBottom: 6 }}>
+                    Model: {qaResult.model} • References: {qaResult.references?.length || 0}
+                  </div>
+                  <div className="pre">{qaResult.answer}</div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === 'search' && (
+            <section className="card">
+              <h2>Semantic Code Search</h2>
+              <div className="row">
+                <input
+                  style={{ flex: 1 }}
+                  placeholder="Describe the code or concept you want to find..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button
+                  className="btn"
+                  disabled={loading || !searchQuery.trim()}
+                  onClick={() =>
+                    runAction(async () =>
+                      setSearchResults(await api.search(owner, repo, searchQuery, 5, apiKey))
+                    )
+                  }
+                >
+                  Search
+                </button>
+              </div>
+              {searchResults.map((ref, idx) => (
+                <div key={`${ref.filePath}-${ref.chunkIndex}-${idx}`} style={{ marginTop: 14 }}>
+                  <div className="muted" style={{ marginBottom: 4 }}>
+                    {ref.filePath} (chunk {ref.chunkIndex}) — similarity{' '}
+                    {ref.similarity != null ? ref.similarity.toFixed(3) : 'n/a'}
+                  </div>
+                  <div className="pre">{ref.content}</div>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {tab === 'audit' && (
+            <section className="card">
+              <h2>Repository Audit Report</h2>
+              <div className="row">
+                <select value={auditFocus} onChange={(e) => setAuditFocus(e.target.value)}>
+                  <option value="FULL">FULL</option>
+                  <option value="ARCHITECTURE">ARCHITECTURE</option>
+                  <option value="BUGS">BUGS</option>
+                  <option value="IMPROVEMENTS">IMPROVEMENTS</option>
+                </select>
+                <button
+                  className="btn"
+                  disabled={loading}
+                  onClick={() =>
+                    runAction(async () =>
+                      setAuditResult(
+                        await api.audit(owner, repo, { focus: auditFocus, maxChunks: 15 }, apiKey)
+                      )
+                    )
+                  }
+                >
+                  Generate Audit
+                </button>
+              </div>
+              {auditResult && (
+                <div style={{ marginTop: 16 }}>
+                  <div className="muted" style={{ marginBottom: 6 }}>
+                    {auditResult.focus} • {auditResult.chunksAnalyzed} chunks across{' '}
+                    {auditResult.analyzedFiles?.length || 0} files
+                  </div>
+                  <div className="pre">{auditResult.report}</div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === 'pr' && (
+            <section className="card">
+              <h2>Pull Request Diff Review</h2>
+              <div className="row">
+                <input
+                  type="number"
+                  min="1"
+                  value={prNumber}
+                  onChange={(e) => setPrNumber(e.target.value)}
+                  style={{ width: 110 }}
+                  placeholder="PR #"
+                />
+                <input
+                  style={{ flex: 1 }}
+                  value={prFocus}
+                  onChange={(e) => setPrFocus(e.target.value)}
+                  placeholder="Optional focus (e.g., concurrency, null safety)"
+                />
+                <button
+                  className="btn"
+                  disabled={loading || !prNumber}
+                  onClick={() =>
+                    runAction(async () =>
+                      setPrResult(
+                        await api.reviewPr(
+                          owner,
+                          repo,
+                          Number(prNumber),
+                          { focus: prFocus || null, maxFiles: 15 },
+                          apiKey
+                        )
+                      )
+                    )
+                  }
+                >
+                  Review PR
+                </button>
+              </div>
+              {prResult && (
+                <div style={{ marginTop: 16 }}>
+                  <div className="muted" style={{ marginBottom: 6 }}>
+                    PR #{prResult.pullNumber}: {prResult.title} ({prResult.filesReviewed} files)
+                  </div>
+                  <div className="pre">{prResult.review}</div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === 'jobs' && (
+            <section className="card">
+              <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+                <h2 style={{ margin: 0 }}>Asynchronous Indexing Jobs</h2>
+                <button className="btn btn-secondary" onClick={loadJobs} disabled={loading}>
+                  Refresh
+                </button>
+              </div>
+              {jobs.length === 0 ? (
+                <p className="muted">No indexing jobs yet.</p>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Job ID</th>
+                      <th>Repository</th>
+                      <th>Status</th>
+                      <th>Chunks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {jobs.map((job) => (
+                      <tr key={job.jobId}>
+                        <td className="muted">{job.jobId.slice(0, 8)}...</td>
+                        <td>{job.repository}</td>
+                        <td>
+                          <span className={`pill ${job.status}`}>{job.status}</span>
+                        </td>
+                        <td>{job.result?.chunksStored ?? job.errorMessage ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -59,6 +59,14 @@ mvn test
 mvn spring-boot:run
 ```
 
+### 4. Start the Web Dashboard (Optional)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173` (proxies `/api` and `/actuator` to `http://localhost:8080`).
+
 ---
 
 ## REST API Reference
