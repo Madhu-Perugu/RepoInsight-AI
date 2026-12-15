@@ -21,3 +21,17 @@ CREATE TABLE IF NOT EXISTS code_chunks (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (repository_id, file_path, chunk_index)
 );
+
+CREATE TABLE IF NOT EXISTS indexing_jobs (
+    job_id VARCHAR(64) PRIMARY KEY,
+    repository VARCHAR(511) NOT NULL,
+    branch VARCHAR(255),
+    status VARCHAR(32) NOT NULL,
+    files_processed INTEGER,
+    chunks_stored INTEGER,
+    embeddings_generated BOOLEAN,
+    error_message TEXT,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    completed_at TIMESTAMP
+);

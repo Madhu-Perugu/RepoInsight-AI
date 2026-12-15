@@ -8,9 +8,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -18,19 +19,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class AsyncIndexingServiceTest {
 
     @Mock
+    private IndexingJobStore jobStore;
+
+    @Mock
     private AsyncIndexingWorker worker;
 
     @Mock
     private RepositoryIndexingService indexingService;
 
-    private IndexingJobStore jobStore;
+    @InjectMocks
     private AsyncIndexingService asyncService;
-
-    @BeforeEach
-    void setUp() {
-        jobStore = new IndexingJobStore();
-        asyncService = new AsyncIndexingService(jobStore, worker);
-    }
 
     @Test
     void startIndexingQueuesJobAndDispatchesWorker() {
@@ -39,41 +37,38 @@ class AsyncIndexingServiceTest {
         assertThat(job.jobId()).isNotBlank();
         assertThat(job.status()).isEqualTo(IndexingJobStatus.QUEUED);
         assertThat(job.repository()).isEqualTo("octocat/Hello-World");
-        assertThat(asyncService.getJob(job.jobId()).status()).isEqualTo(IndexingJobStatus.QUEUED);
+        verify(jobStore).save(any(IndexingJob.class));
         verify(worker).execute(eq(job.jobId()), eq("octocat"), eq("Hello-World"), any());
     }
 
     @Test
     void workerMarksJobCompletedOnSuccess() {
-        IndexingJob job = asyncService.startIndexing("octocat", "Hello-World", null);
         IndexingResult result = new IndexingResult("octocat/Hello-World", "main", 2, 4, true, Instant.now());
         when(indexingService.indexRepository("octocat", "Hello-World", null)).thenReturn(result);
 
         AsyncIndexingWorker realWorker = new AsyncIndexingWorker(indexingService, jobStore);
-        realWorker.execute(job.jobId(), "octocat", "Hello-World", null);
+        realWorker.execute("job-1", "octocat", "Hello-World", null);
 
-        IndexingJob completed = asyncService.getJob(job.jobId());
-        assertThat(completed.status()).isEqualTo(IndexingJobStatus.COMPLETED);
-        assertThat(completed.result()).isEqualTo(result);
-        assertThat(completed.completedAt()).isNotNull();
+        verify(jobStore).markRunning("job-1");
+        verify(jobStore).markCompleted("job-1", result);
     }
 
     @Test
     void workerMarksJobFailedOnException() {
-        IndexingJob job = asyncService.startIndexing("octocat", "Hello-World", null);
         when(indexingService.indexRepository("octocat", "Hello-World", null))
                 .thenThrow(new RuntimeException("GitHub rate limit exceeded"));
 
         AsyncIndexingWorker realWorker = new AsyncIndexingWorker(indexingService, jobStore);
-        realWorker.execute(job.jobId(), "octocat", "Hello-World", null);
+        realWorker.execute("job-2", "octocat", "Hello-World", null);
 
-        IndexingJob failed = asyncService.getJob(job.jobId());
-        assertThat(failed.status()).isEqualTo(IndexingJobStatus.FAILED);
-        assertThat(failed.errorMessage()).isEqualTo("GitHub rate limit exceeded");
+        verify(jobStore).markRunning("job-2");
+        verify(jobStore).markFailed("job-2", "GitHub rate limit exceeded");
     }
 
     @Test
     void getJobThrowsWhenNotFound() {
+        when(jobStore.findById("missing-id")).thenReturn(Optional.empty());
+
         assertThatThrownBy(() -> asyncService.getJob("missing-id"))
                 .isInstanceOf(IndexingJobNotFoundException.class);
     }

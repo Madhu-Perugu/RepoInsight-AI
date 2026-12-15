@@ -30,3 +30,20 @@ CREATE INDEX IF NOT EXISTS idx_code_chunks_repo_id
 
 CREATE INDEX IF NOT EXISTS idx_code_chunks_embedding_hnsw
     ON code_chunks USING hnsw (embedding vector_cosine_ops);
+
+CREATE TABLE IF NOT EXISTS indexing_jobs (
+    job_id VARCHAR(64) PRIMARY KEY,
+    repository VARCHAR(511) NOT NULL,
+    branch VARCHAR(255),
+    status VARCHAR(32) NOT NULL,
+    files_processed INTEGER,
+    chunks_stored INTEGER,
+    embeddings_generated BOOLEAN,
+    error_message TEXT,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    completed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_indexing_jobs_created_at
+    ON indexing_jobs (created_at DESC);

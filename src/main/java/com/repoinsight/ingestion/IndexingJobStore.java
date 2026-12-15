@@ -1,76 +1,169 @@
 package com.repoinsight.ingestion;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.stereotype.Component;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
 
 /**
- * Thread-safe in-memory store for tracking asynchronous indexing jobs.
+ * JDBC repository for persisting asynchronous repository indexing job history in PostgreSQL.
  */
-@Component
+@Repository
 public class IndexingJobStore {
 
-    private final ConcurrentHashMap<String, IndexingJob> jobs = new ConcurrentHashMap<>();
+    private final JdbcClient jdbcClient;
+
+    public IndexingJobStore(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
 
     public IndexingJob save(IndexingJob job) {
-        jobs.put(job.jobId(), job);
+        jdbcClient.sql("""
+                INSERT INTO indexing_jobs (
+                    job_id, repository, branch, status,
+                    files_processed, chunks_stored, embeddings_generated,
+                    error_message, created_at, updated_at, completed_at
+                ) VALUES (
+                    :jobId, :repository, :branch, :status,
+                    :filesProcessed, :chunksStored, :embeddingsGenerated,
+                    :errorMessage, :createdAt, :updatedAt, :completedAt
+                )
+                """)
+                .param("jobId", job.jobId())
+                .param("repository", job.repository())
+                .param("branch", job.branch())
+                .param("status", job.status().name())
+                .param("filesProcessed", job.result() != null ? job.result().filesProcessed() : null)
+                .param("chunksStored", job.result() != null ? job.result().chunksStored() : null)
+                .param("embeddingsGenerated", job.result() != null ? job.result().embeddingsGenerated() : null)
+                .param("errorMessage", job.errorMessage())
+                .param("createdAt", Timestamp.from(job.createdAt()))
+                .param("updatedAt", Timestamp.from(job.updatedAt()))
+                .param("completedAt", job.completedAt() != null ? Timestamp.from(job.completedAt()) : null)
+                .update();
         return job;
     }
 
     public Optional<IndexingJob> findById(String jobId) {
-        return Optional.ofNullable(jobs.get(jobId));
+        return jdbcClient.sql("""
+                SELECT job_id, repository, branch, status,
+                       files_processed, chunks_stored, embeddings_generated,
+                       error_message, created_at, updated_at, completed_at
+                FROM indexing_jobs
+                WHERE job_id = :jobId
+                """)
+                .param("jobId", jobId)
+                .query(this::mapRow)
+                .optional();
     }
 
     public List<IndexingJob> findAll() {
-        return jobs.values().stream()
-                .sorted(Comparator.comparing(IndexingJob::createdAt).reversed())
-                .toList();
+        return jdbcClient.sql("""
+                SELECT job_id, repository, branch, status,
+                       files_processed, chunks_stored, embeddings_generated,
+                       error_message, created_at, updated_at, completed_at
+                FROM indexing_jobs
+                ORDER BY created_at DESC
+                """)
+                .query(this::mapRow)
+                .list();
     }
 
     public IndexingJob markRunning(String jobId) {
-        return jobs.computeIfPresent(jobId, (id, current) -> new IndexingJob(
-                current.jobId(),
-                current.repository(),
-                current.branch(),
-                IndexingJobStatus.RUNNING,
-                null,
-                null,
-                current.createdAt(),
-                Instant.now(),
-                null
-        ));
+        jdbcClient.sql("""
+                UPDATE indexing_jobs
+                SET status = :status,
+                    updated_at = :updatedAt
+                WHERE job_id = :jobId
+                """)
+                .param("status", IndexingJobStatus.RUNNING.name())
+                .param("updatedAt", Timestamp.from(Instant.now()))
+                .param("jobId", jobId)
+                .update();
+        return findById(jobId).orElse(null);
     }
 
     public IndexingJob markCompleted(String jobId, IndexingResult result) {
         Instant now = Instant.now();
-        return jobs.computeIfPresent(jobId, (id, current) -> new IndexingJob(
-                current.jobId(),
-                current.repository(),
-                result.branch(),
-                IndexingJobStatus.COMPLETED,
-                result,
-                null,
-                current.createdAt(),
-                now,
-                now
-        ));
+        jdbcClient.sql("""
+                UPDATE indexing_jobs
+                SET status = :status,
+                    branch = :branch,
+                    files_processed = :filesProcessed,
+                    chunks_stored = :chunksStored,
+                    embeddings_generated = :embeddingsGenerated,
+                    error_message = NULL,
+                    updated_at = :updatedAt,
+                    completed_at = :completedAt
+                WHERE job_id = :jobId
+                """)
+                .param("status", IndexingJobStatus.COMPLETED.name())
+                .param("branch", result.branch())
+                .param("filesProcessed", result.filesProcessed())
+                .param("chunksStored", result.chunksStored())
+                .param("embeddingsGenerated", result.embeddingsGenerated())
+                .param("updatedAt", Timestamp.from(now))
+                .param("completedAt", Timestamp.from(now))
+                .param("jobId", jobId)
+                .update();
+        return findById(jobId).orElse(null);
     }
 
     public IndexingJob markFailed(String jobId, String errorMessage) {
         Instant now = Instant.now();
-        return jobs.computeIfPresent(jobId, (id, current) -> new IndexingJob(
-                current.jobId(),
-                current.repository(),
-                current.branch(),
-                IndexingJobStatus.FAILED,
-                null,
-                errorMessage,
-                current.createdAt(),
-                now,
-                now
-        ));
+        jdbcClient.sql("""
+                UPDATE indexing_jobs
+                SET status = :status,
+                    error_message = :errorMessage,
+                    updated_at = :updatedAt,
+                    completed_at = :completedAt
+                WHERE job_id = :jobId
+                """)
+                .param("status", IndexingJobStatus.FAILED.name())
+                .param("errorMessage", errorMessage)
+                .param("updatedAt", Timestamp.from(now))
+                .param("completedAt", Timestamp.from(now))
+                .param("jobId", jobId)
+                .update();
+        return findById(jobId).orElse(null);
+    }
+
+    private IndexingJob mapRow(ResultSet rs, int rowNum) throws SQLException {
+        String repository = rs.getString("repository");
+        String branch = rs.getString("branch");
+        Timestamp createdAtTs = rs.getTimestamp("created_at");
+        Timestamp updatedAtTs = rs.getTimestamp("updated_at");
+        Timestamp completedAtTs = rs.getTimestamp("completed_at");
+
+        Integer filesProcessed = rs.getObject("files_processed", Integer.class);
+        Integer chunksStored = rs.getObject("chunks_stored", Integer.class);
+        Boolean embeddingsGenerated = rs.getObject("embeddings_generated", Boolean.class);
+
+        IndexingResult result = (filesProcessed != null && chunksStored != null && embeddingsGenerated != null)
+                ? new IndexingResult(
+                        repository,
+                        branch,
+                        filesProcessed,
+                        chunksStored,
+                        embeddingsGenerated,
+                        completedAtTs != null ? completedAtTs.toInstant() : null
+                )
+                : null;
+
+        return new IndexingJob(
+                rs.getString("job_id"),
+                repository,
+                branch,
+                IndexingJobStatus.valueOf(rs.getString("status")),
+                result,
+                rs.getString("error_message"),
+                createdAtTs != null ? createdAtTs.toInstant() : null,
+                updatedAtTs != null ? updatedAtTs.toInstant() : null,
+                completedAtTs != null ? completedAtTs.toInstant() : null
+        );
     }
 }
