@@ -40,5 +40,13 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  frontend:
+    build: ./frontend
+    container_name: repoinsight-frontend
+    depends_on:
+      - app
+    ports:
+      - "3000:80"
+
 volumes:
   pgdata:

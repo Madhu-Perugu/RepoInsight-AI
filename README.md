@@ -30,7 +30,7 @@ AI-powered GitHub repository intelligence platform built with **Java 25**, **Spr
 ```bash
 docker compose up --build -d
 ```
-This starts **PostgreSQL 17 + pgvector** and the **RepoInsight AI** Spring Boot service on `http://localhost:8080`.
+This starts **PostgreSQL 17 + pgvector**, the **RepoInsight AI** backend on `http://localhost:8080`, and the **React Web Dashboard** on `http://localhost:3000`.
 
 To run only PostgreSQL in Docker and the backend locally via Maven:
 ```bash
