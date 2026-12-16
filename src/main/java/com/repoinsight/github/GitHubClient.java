@@ -1,10 +1,12 @@
 package com.repoinsight.github;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -19,8 +21,10 @@ public class GitHubClient {
     private static final String GITHUB_API_VERSION = "2022-11-28";
 
     private final RestClient restClient;
+    private final boolean tokenConfigured;
 
     public GitHubClient(RestClient.Builder builder, GitHubProperties properties) {
+        this.tokenConfigured = properties.token() != null && !properties.token().isBlank();
         RestClient.Builder configured = builder
                 .baseUrl(properties.baseUrl())
                 .defaultHeader(HttpHeaders.ACCEPT, GITHUB_JSON_MEDIA_TYPE)
@@ -89,5 +93,18 @@ public class GitHubClient {
                 .body(new ParameterizedTypeReference<>() {
                 });
         return files != null ? files : List.of();
+    }
+
+    public boolean hasToken() {
+        return tokenConfigured;
+    }
+
+    public void postPullRequestComment(String owner, String repo, int pullNumber, String body) {
+        restClient.post()
+                .uri("/repos/{owner}/{repo}/issues/{pullNumber}/comments", owner, repo, pullNumber)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("body", body))
+                .retrieve()
+                .toBodilessEntity();
     }
 }

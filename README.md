@@ -94,7 +94,7 @@ Interactive API docs (Swagger UI): `http://localhost:8080/swagger-ui.html` (Open
 | `POST` | `/repositories/{owner}/{repo}/ask` | Ask a RAG question grounded in indexed code |
 | `POST` | `/repositories/{owner}/{repo}/audit` | Generate a repository-wide audit report |
 | `POST` | `/repositories/{owner}/{repo}/pulls/{pullNumber}/review` | AI code review of a GitHub Pull Request's diffs |
-| `POST` | `/webhooks/github` | GitHub webhook listener (`ping`, `push` auto-re-index) |
+| `POST` | `/webhooks/github` | GitHub webhook listener (`ping`, `push` auto-re-index, `pull_request` auto-review) |
 
 ### Example Workflow
 ```bash
