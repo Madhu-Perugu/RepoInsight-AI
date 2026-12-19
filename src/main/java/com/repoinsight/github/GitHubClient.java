@@ -1,8 +1,10 @@
 package com.repoinsight.github;
 
+import com.repoinsight.common.CacheConfig;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -45,6 +47,7 @@ public class GitHubClient {
         this.restClient = configured.build();
     }
 
+    @Cacheable(cacheNames = CacheConfig.GITHUB_REPOS_CACHE, key = "#owner + '/' + #repo")
     public GitHubRepositoryResponse fetchRepository(String owner, String repo) {
         return restClient.get()
                 .uri("/repos/{owner}/{repo}", owner, repo)
@@ -52,6 +55,7 @@ public class GitHubClient {
                 .body(GitHubRepositoryResponse.class);
     }
 
+    @Cacheable(cacheNames = CacheConfig.GITHUB_TREES_CACHE, key = "#owner + '/' + #repo + '@' + #branch")
     public GitHubTreeResponse fetchRepositoryTree(String owner, String repo, String branch) {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -62,6 +66,10 @@ public class GitHubClient {
                 .body(GitHubTreeResponse.class);
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.GITHUB_FILES_CACHE,
+            key = "#owner + '/' + #repo + ':' + #path + '@' + (#ref != null ? #ref : '')"
+    )
     public String fetchFileContent(String owner, String repo, String path, String ref) {
         return restClient.get()
                 .uri(uriBuilder -> {

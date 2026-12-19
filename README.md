@@ -52,6 +52,8 @@ docker compose up -d postgres
 | `AI_EMBEDDING_MODEL` | `text-embedding-004` | Embedding model |
 | `APP_API_KEY` | *(empty)* | Optional API key (`X-API-Key` or `Bearer`) to protect `/api/v1/**` |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Comma-separated allowed CORS origins |
+| `RATE_LIMIT_ENABLED` | `true` | Enable per-IP rate limiting on `/api/**` |
+| `RATE_LIMIT_RPM` | `60` | Max requests per minute per client IP |
 
 ### 3. Run Tests & Start the Application
 ```bash
