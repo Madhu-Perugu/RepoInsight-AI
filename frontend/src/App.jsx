@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { api } from './api.js';
 
 const TABS = [
@@ -222,7 +223,9 @@ export default function App() {
                   <div className="muted" style={{ marginBottom: 6 }}>
                     Model: {qaResult.model} • References: {qaResult.references?.length || 0}
                   </div>
-                  <div className="pre">{qaResult.answer}</div>
+                  <div className="markdown">
+                    <ReactMarkdown>{qaResult.answer || ''}</ReactMarkdown>
+                  </div>
                 </div>
               )}
             </section>
@@ -292,7 +295,9 @@ export default function App() {
                     {auditResult.focus} • {auditResult.chunksAnalyzed} chunks across{' '}
                     {auditResult.analyzedFiles?.length || 0} files
                   </div>
-                  <div className="pre">{auditResult.report}</div>
+                  <div className="markdown">
+                    <ReactMarkdown>{auditResult.report || ''}</ReactMarkdown>
+                  </div>
                 </div>
               )}
             </section>
@@ -341,7 +346,9 @@ export default function App() {
                   <div className="muted" style={{ marginBottom: 6 }}>
                     PR #{prResult.pullNumber}: {prResult.title} ({prResult.filesReviewed} files)
                   </div>
-                  <div className="pre">{prResult.review}</div>
+                  <div className="markdown">
+                    <ReactMarkdown>{prResult.review || ''}</ReactMarkdown>
+                  </div>
                 </div>
               )}
             </section>
