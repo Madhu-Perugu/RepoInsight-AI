@@ -89,6 +89,9 @@ describe('App dashboard', () => {
     fireEvent.change(screen.getByPlaceholderText(/Ask an architecture/i), {
       target: { value: 'What framework?' }
     });
+    await waitFor(() => {
+      expect(screen.getByText('Ask RepoInsight AI')).not.toBeDisabled();
+    });
     fireEvent.click(screen.getByText('Ask RepoInsight AI'));
 
     await waitFor(() => {
