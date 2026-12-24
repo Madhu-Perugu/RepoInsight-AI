@@ -13,7 +13,7 @@
 
     <groupId>com.repoinsight</groupId>
     <artifactId>repoinsight-ai</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>RepoInsight AI</name>
     <description>AI-powered GitHub repository intelligence platform</description>
 
