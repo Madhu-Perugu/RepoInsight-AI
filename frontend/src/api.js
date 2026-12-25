@@ -41,6 +41,8 @@ export const api = {
     request(`/repositories/${owner}/${repo}/search?query=${encodeURIComponent(query)}&topK=${topK}`, { apiKey }),
   ask: (owner, repo, payload, apiKey) =>
     request(`/repositories/${owner}/${repo}/ask`, { method: 'POST', body: payload, apiKey }),
+  analyzeFile: (owner, repo, payload, apiKey) =>
+    request(`/repositories/${owner}/${repo}/analyze`, { method: 'POST', body: payload, apiKey }),
   audit: (owner, repo, payload, apiKey) =>
     request(`/repositories/${owner}/${repo}/audit`, { method: 'POST', body: payload, apiKey }),
   reviewPr: (owner, repo, pullNumber, payload, apiKey) =>

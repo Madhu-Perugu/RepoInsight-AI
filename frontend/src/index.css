@@ -290,3 +290,18 @@ th {
 .markdown ul, .markdown ol {
   padding-left: 20px;
 }
+
+.citation {
+  margin-top: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.citation summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: var(--accent);
+  font-weight: 500;
+}

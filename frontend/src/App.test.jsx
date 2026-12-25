@@ -72,7 +72,14 @@ describe('App dashboard', () => {
               JSON.stringify({
                 model: 'gemini-2.5-flash',
                 answer: '## Overview\n\nUses **Spring Boot**.',
-                references: []
+                references: [
+                  {
+                    filePath: 'pom.xml',
+                    chunkIndex: 0,
+                    similarity: 0.912,
+                    content: '<artifactId>spring-boot-starter-webmvc</artifactId>'
+                  }
+                ]
               })
           });
         }
@@ -98,5 +105,53 @@ describe('App dashboard', () => {
       expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     });
     expect(screen.getByText('Spring Boot')).toBeInTheDocument();
+    expect(screen.getByText(/pom\.xml \(chunk 0\)/i)).toBeInTheDocument();
+  });
+
+  it('switches to File Analysis tab and renders analysis', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url) => {
+        if (url.endsWith('/health')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({ status: 'UP' })
+          });
+        }
+        if (url.endsWith('/analyze')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                path: 'src/Main.java',
+                model: 'gemini-2.5-flash',
+                analysis: '### Findings\n\nNo issues found.'
+              })
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify([])
+        });
+      })
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByText('File Analysis'));
+    fireEvent.change(screen.getByPlaceholderText(/File path/i), {
+      target: { value: 'src/Main.java' }
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Analyze File')).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByText('Analyze File'));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Findings' })).toBeInTheDocument();
+    });
+    expect(screen.getByText('No issues found.')).toBeInTheDocument();
   });
 });

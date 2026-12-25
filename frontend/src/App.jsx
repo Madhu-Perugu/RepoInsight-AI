@@ -6,6 +6,7 @@ const TABS = [
   { id: 'overview', label: 'Repositories & Index' },
   { id: 'ask', label: 'RAG Q&A' },
   { id: 'search', label: 'Semantic Search' },
+  { id: 'file', label: 'File Analysis' },
   { id: 'audit', label: 'Audit Report' },
   { id: 'pr', label: 'PR Review' },
   { id: 'jobs', label: 'Indexing Jobs' }
@@ -30,6 +31,11 @@ export default function App() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+
+  const [filePath, setFilePath] = useState('');
+  const [fileRef, setFileRef] = useState('');
+  const [fileQuestion, setFileQuestion] = useState('');
+  const [fileResult, setFileResult] = useState(null);
 
   const [auditFocus, setAuditFocus] = useState('FULL');
   const [auditResult, setAuditResult] = useState(null);
@@ -226,6 +232,24 @@ export default function App() {
                   <div className="markdown">
                     <ReactMarkdown>{qaResult.answer || ''}</ReactMarkdown>
                   </div>
+                  {qaResult.references?.length > 0 && (
+                    <div style={{ marginTop: 14 }}>
+                      <div className="muted" style={{ marginBottom: 6 }}>
+                        Cited Code Chunks
+                      </div>
+                      {qaResult.references.map((ref, idx) => (
+                        <details key={`${ref.filePath}-${ref.chunkIndex}-${idx}`} className="citation">
+                          <summary>
+                            {ref.filePath} (chunk {ref.chunkIndex}) — similarity{' '}
+                            {ref.similarity != null ? ref.similarity.toFixed(3) : 'n/a'}
+                          </summary>
+                          <div className="pre" style={{ marginTop: 8 }}>
+                            {ref.content}
+                          </div>
+                        </details>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </section>
@@ -262,6 +286,65 @@ export default function App() {
                   <div className="pre">{ref.content}</div>
                 </div>
               ))}
+            </section>
+          )}
+
+          {tab === 'file' && (
+            <section className="card">
+              <h2>Single-File AI Analysis</h2>
+              <div className="row" style={{ marginBottom: 10 }}>
+                <input
+                  style={{ flex: 2 }}
+                  placeholder="File path (e.g., src/main/java/com/repoinsight/RepoInsightApplication.java)"
+                  value={filePath}
+                  onChange={(e) => setFilePath(e.target.value)}
+                />
+                <input
+                  style={{ flex: 1 }}
+                  placeholder="Optional ref (branch or SHA)"
+                  value={fileRef}
+                  onChange={(e) => setFileRef(e.target.value)}
+                />
+              </div>
+              <textarea
+                placeholder="Optional question (leave blank for full bug & improvement review)"
+                value={fileQuestion}
+                onChange={(e) => setFileQuestion(e.target.value)}
+              />
+              <div className="row" style={{ marginTop: 12 }}>
+                <button
+                  className="btn"
+                  disabled={loading || !filePath.trim()}
+                  onClick={() =>
+                    runAction(async () =>
+                      setFileResult(
+                        await api.analyzeFile(
+                          owner,
+                          repo,
+                          {
+                            path: filePath.trim(),
+                            ref: fileRef.trim() || null,
+                            question: fileQuestion.trim() || null
+                          },
+                          apiKey
+                        )
+                      )
+                    )
+                  }
+                >
+                  Analyze File
+                </button>
+              </div>
+              {fileResult && (
+                <div style={{ marginTop: 16 }}>
+                  <div className="muted" style={{ marginBottom: 6 }}>
+                    {fileResult.path} • Model: {fileResult.model}
+                  </div>
+                  <div className="markdown">
+                    <ReactMarkdown>{fileResult.analysis || ''}</ReactMarkdown>
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
