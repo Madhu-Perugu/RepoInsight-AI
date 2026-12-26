@@ -22,7 +22,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("RepoInsight AI API")
-                        .version("1.0.0")
+                        .version("1.1.0")
                         .description("AI-powered GitHub repository intelligence platform: "
                                 + "ingestion, pgvector semantic search, RAG Q&A, audits, and PR reviews.")
                         .license(new License()
