@@ -154,4 +154,70 @@ describe('App dashboard', () => {
     });
     expect(screen.getByText('No issues found.')).toBeInTheDocument();
   });
+
+  it('browses repository tree, previews file, and jumps to File Analysis', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url) => {
+        if (url.endsWith('/health')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({ status: 'UP' })
+          });
+        }
+        if (url.includes('/repositories/octocat/Hello-World/files')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                path: 'src/App.java',
+                content: 'public class App {}'
+              })
+          });
+        }
+        if (url.endsWith('/repositories/octocat/Hello-World')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                fullName: 'octocat/Hello-World',
+                branch: 'main',
+                language: 'Java',
+                stars: 42,
+                fileCount: 2,
+                files: ['README.md', 'src/App.java']
+              })
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify([])
+        });
+      })
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByText('File Browser'));
+    await waitFor(() => {
+      expect(screen.getByText('Load File Tree')).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByText('Load File Tree'));
+
+    await waitFor(() => {
+      expect(screen.getByText('src/App.java')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText('src/App.java'));
+
+    await waitFor(() => {
+      expect(screen.getByText('public class App {}')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText('Analyze with AI →'));
+
+    expect(screen.getByText('Single-File AI Analysis')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('src/App.java')).toBeInTheDocument();
+  });
 });
