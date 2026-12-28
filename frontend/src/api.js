@@ -31,6 +31,17 @@ async function request(path, { method = 'GET', body, apiKey } = {}) {
 
 export const api = {
   health: () => request('/health'),
+  getRepositoryTree: (owner, repo, branch, apiKey) => {
+    const query = branch && branch.trim() ? `?branch=${encodeURIComponent(branch.trim())}` : '';
+    return request(`/repositories/${owner}/${repo}${query}`, { apiKey });
+  },
+  getFileContent: (owner, repo, path, ref, apiKey) => {
+    const params = new URLSearchParams({ path });
+    if (ref && ref.trim()) {
+      params.set('ref', ref.trim());
+    }
+    return request(`/repositories/${owner}/${repo}/files?${params.toString()}`, { apiKey });
+  },
   listRepositories: (apiKey) => request('/repositories', { apiKey }),
   deleteRepository: (owner, repo, apiKey) =>
     request(`/repositories/${owner}/${repo}`, { method: 'DELETE', apiKey }),
