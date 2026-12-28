@@ -4,6 +4,7 @@ import { api } from './api.js';
 
 const TABS = [
   { id: 'overview', label: 'Repositories & Index' },
+  { id: 'browse', label: 'File Browser' },
   { id: 'ask', label: 'RAG Q&A' },
   { id: 'search', label: 'Semantic Search' },
   { id: 'file', label: 'File Analysis' },
@@ -31,6 +32,11 @@ export default function App() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+
+  const [browseBranch, setBrowseBranch] = useState('');
+  const [repoTree, setRepoTree] = useState(null);
+  const [fileFilter, setFileFilter] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
 
   const [filePath, setFilePath] = useState('');
   const [fileRef, setFileRef] = useState('');
@@ -201,6 +207,98 @@ export default function App() {
                 )}
               </section>
             </>
+          )}
+
+          {tab === 'browse' && (
+            <section className="card">
+              <h2>Repository File Browser</h2>
+              <div className="row">
+                <input
+                  value={browseBranch}
+                  onChange={(e) => setBrowseBranch(e.target.value)}
+                  placeholder="Optional branch (defaults to repo default)"
+                />
+                <button
+                  className="btn"
+                  disabled={loading}
+                  onClick={() =>
+                    runAction(async () => {
+                      setSelectedFile(null);
+                      setRepoTree(await api.getRepositoryTree(owner, repo, browseBranch, apiKey));
+                    })
+                  }
+                >
+                  Load File Tree
+                </button>
+                {repoTree && (
+                  <input
+                    style={{ flex: 1 }}
+                    value={fileFilter}
+                    onChange={(e) => setFileFilter(e.target.value)}
+                    placeholder="Filter files..."
+                  />
+                )}
+              </div>
+
+              {repoTree && (
+                <>
+                  <div className="muted" style={{ marginTop: 10 }}>
+                    {repoTree.fullName} ({repoTree.branch}) • {repoTree.language || 'Unknown'} • ★{' '}
+                    {repoTree.stars} • {repoTree.fileCount} files
+                  </div>
+                  <div className="browser-grid">
+                    <div className="file-list">
+                      {(repoTree.files || [])
+                        .filter((f) => f.toLowerCase().includes(fileFilter.toLowerCase()))
+                        .map((path) => (
+                          <button
+                            key={path}
+                            className={`file-item ${selectedFile?.path === path ? 'active' : ''}`}
+                            title={path}
+                            onClick={() =>
+                              runAction(async () =>
+                                setSelectedFile(
+                                  await api.getFileContent(owner, repo, path, repoTree.branch, apiKey)
+                                )
+                              )
+                            }
+                          >
+                            {path}
+                          </button>
+                        ))}
+                    </div>
+                    <div>
+                      {selectedFile ? (
+                        <>
+                          <div
+                            className="row"
+                            style={{ justifyContent: 'space-between', marginBottom: 8 }}
+                          >
+                            <span className="muted">{selectedFile.path}</span>
+                            <button
+                              className="btn"
+                              onClick={() => {
+                                setFilePath(selectedFile.path);
+                                setFileRef(repoTree.branch || '');
+                                setFileResult(null);
+                                setTab('file');
+                              }}
+                            >
+                              Analyze with AI →
+                            </button>
+                          </div>
+                          <div className="pre" style={{ maxHeight: 420, overflowY: 'auto' }}>
+                            {selectedFile.content}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="muted">Select a file on the left to inspect its source.</div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
           )}
 
           {tab === 'ask' && (
