@@ -4,14 +4,15 @@ CREATE TABLE IF NOT EXISTS repositories (
     id BIGSERIAL PRIMARY KEY,
     owner VARCHAR(255) NOT NULL,
     name VARCHAR(255) NOT NULL,
-    full_name VARCHAR(511) NOT NULL UNIQUE,
+    full_name VARCHAR(511) NOT NULL,
     description TEXT,
     default_branch VARCHAR(255) NOT NULL,
     language VARCHAR(100),
     stars INTEGER NOT NULL DEFAULT 0,
     forks INTEGER NOT NULL DEFAULT 0,
     url VARCHAR(512) NOT NULL,
-    indexed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    indexed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (full_name, default_branch)
 );
 
 CREATE TABLE IF NOT EXISTS code_chunks (

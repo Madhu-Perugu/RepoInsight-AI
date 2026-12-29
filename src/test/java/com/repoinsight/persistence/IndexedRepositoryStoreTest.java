@@ -77,4 +77,27 @@ class IndexedRepositoryStoreTest {
         assertThat(store.deleteByFullName("spring-projects/spring-boot")).isEqualTo(1);
         assertThat(store.findByFullName("spring-projects/spring-boot")).isEmpty();
     }
+
+    @Test
+    void supportsMultipleBranchesForSameRepository() {
+        store.upsert(new IndexedRepository(
+                null, "octocat", "Hello-World", "octocat/Hello-World",
+                "Main branch", "main", "Java", 10, 2,
+                "https://github.com/octocat/Hello-World", Instant.now()
+        ));
+        store.upsert(new IndexedRepository(
+                null, "octocat", "Hello-World", "octocat/Hello-World",
+                "Develop branch", "develop", "Java", 10, 2,
+                "https://github.com/octocat/Hello-World", Instant.now().plusSeconds(5)
+        ));
+
+        assertThat(store.findAll()).hasSize(2);
+        assertThat(store.findByFullNameAndBranch("octocat/Hello-World", "main"))
+                .get().extracting(IndexedRepository::description).isEqualTo("Main branch");
+        assertThat(store.findByFullNameAndBranch("octocat/Hello-World", "develop"))
+                .get().extracting(IndexedRepository::description).isEqualTo("Develop branch");
+
+        assertThat(store.deleteByFullNameAndBranch("octocat/Hello-World", "main")).isEqualTo(1);
+        assertThat(store.findAll()).hasSize(1);
+    }
 }
