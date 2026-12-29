@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { api } from './api.js';
+import { downloadMarkdown } from './download.js';
 
 const TABS = [
   { id: 'overview', label: 'Repositories & Index' },
@@ -435,8 +436,21 @@ export default function App() {
               </div>
               {fileResult && (
                 <div style={{ marginTop: 16 }}>
-                  <div className="muted" style={{ marginBottom: 6 }}>
-                    {fileResult.path} • Model: {fileResult.model}
+                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span className="muted">
+                      {fileResult.path} • Model: {fileResult.model}
+                    </span>
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() =>
+                        downloadMarkdown(
+                          `${repo}-file-analysis.md`,
+                          `# File Analysis: ${fileResult.path}\n\n${fileResult.analysis || ''}`
+                        )
+                      }
+                    >
+                      Export .md
+                    </button>
                   </div>
                   <div className="markdown">
                     <ReactMarkdown>{fileResult.analysis || ''}</ReactMarkdown>
@@ -472,9 +486,22 @@ export default function App() {
               </div>
               {auditResult && (
                 <div style={{ marginTop: 16 }}>
-                  <div className="muted" style={{ marginBottom: 6 }}>
-                    {auditResult.focus} • {auditResult.chunksAnalyzed} chunks across{' '}
-                    {auditResult.analyzedFiles?.length || 0} files
+                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span className="muted">
+                      {auditResult.focus} • {auditResult.chunksAnalyzed} chunks across{' '}
+                      {auditResult.analyzedFiles?.length || 0} files
+                    </span>
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() =>
+                        downloadMarkdown(
+                          `${repo}-audit-${auditResult.focus.toLowerCase()}.md`,
+                          `# ${auditResult.repository} (${auditResult.focus} Audit)\n\n${auditResult.report || ''}`
+                        )
+                      }
+                    >
+                      Export .md
+                    </button>
                   </div>
                   <div className="markdown">
                     <ReactMarkdown>{auditResult.report || ''}</ReactMarkdown>
@@ -524,8 +551,21 @@ export default function App() {
               </div>
               {prResult && (
                 <div style={{ marginTop: 16 }}>
-                  <div className="muted" style={{ marginBottom: 6 }}>
-                    PR #{prResult.pullNumber}: {prResult.title} ({prResult.filesReviewed} files)
+                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span className="muted">
+                      PR #{prResult.pullNumber}: {prResult.title} ({prResult.filesReviewed} files)
+                    </span>
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() =>
+                        downloadMarkdown(
+                          `${repo}-pr-${prResult.pullNumber}-review.md`,
+                          `# PR #${prResult.pullNumber}: ${prResult.title}\n\n${prResult.review || ''}`
+                        )
+                      }
+                    >
+                      Export .md
+                    </button>
                   </div>
                   <div className="markdown">
                     <ReactMarkdown>{prResult.review || ''}</ReactMarkdown>

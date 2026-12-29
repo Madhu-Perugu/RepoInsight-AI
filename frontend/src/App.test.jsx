@@ -153,6 +153,7 @@ describe('App dashboard', () => {
       expect(screen.getByRole('heading', { name: 'Findings' })).toBeInTheDocument();
     });
     expect(screen.getByText('No issues found.')).toBeInTheDocument();
+    expect(screen.getByText('Export .md')).toBeInTheDocument();
   });
 
   it('browses repository tree, previews file, and jumps to File Analysis', async () => {
