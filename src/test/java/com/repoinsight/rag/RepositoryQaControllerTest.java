@@ -15,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @WebMvcTest(RepositoryQaController.class)
 class RepositoryQaControllerTest {
@@ -91,5 +92,24 @@ class RepositoryQaControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].filePath").value("README"))
                 .andExpect(jsonPath("$[0].similarity").value(0.89));
+    }
+
+    @Test
+    void askStreamReturnsSseStream() throws Exception {
+        SseEmitter emitter = new SseEmitter();
+        emitter.send(SseEmitter.event().name("token").data("Hello"));
+        emitter.complete();
+
+        when(qaService.askStream(eq("octocat"), eq("Hello-World"), any(RepositoryQuestionRequest.class)))
+                .thenReturn(emitter);
+
+        mockMvc.perform(post("/api/v1/repositories/octocat/Hello-World/ask/stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "question": "Stream test"
+                                }
+                                """))
+                .andExpect(status().isOk());
     }
 }

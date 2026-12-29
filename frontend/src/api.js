@@ -52,6 +52,46 @@ export const api = {
     request(`/repositories/${owner}/${repo}/search?query=${encodeURIComponent(query)}&topK=${topK}`, { apiKey }),
   ask: (owner, repo, payload, apiKey) =>
     request(`/repositories/${owner}/${repo}/ask`, { method: 'POST', body: payload, apiKey }),
+  askStream: async (owner, repo, payload, apiKey, { onReferences, onToken, onDone } = {}) => {
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey && apiKey.trim()) {
+      headers['X-API-Key'] = apiKey.trim();
+    }
+    const res = await fetch(`${API_BASE}/repositories/${owner}/${repo}/ask/stream`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      throw new Error(`Streaming request failed (${res.status})`);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split('\n\n');
+      buffer = frames.pop() || '';
+      for (const frame of frames) {
+        let eventName = 'message';
+        const dataLines = [];
+        for (const line of frame.split('\n')) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart());
+        }
+        const data = dataLines.join('\n');
+        if (eventName === 'references' && onReferences && data) {
+          onReferences(JSON.parse(data));
+        } else if (eventName === 'token' && onToken) {
+          onToken(data);
+        } else if (eventName === 'done' && onDone) {
+          onDone();
+        }
+      }
+    }
+  },
   analyzeFile: (owner, repo, payload, apiKey) =>
     request(`/repositories/${owner}/${repo}/analyze`, { method: 'POST', body: payload, apiKey }),
   audit: (owner, repo, payload, apiKey) =>

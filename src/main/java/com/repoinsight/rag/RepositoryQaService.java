@@ -5,9 +5,11 @@ import com.repoinsight.persistence.CodeChunk;
 import com.repoinsight.persistence.CodeChunkStore;
 import com.repoinsight.persistence.IndexedRepository;
 import com.repoinsight.persistence.IndexedRepositoryStore;
+import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * Provides semantic code search and Retrieval-Augmented Generation (RAG) Q&A
@@ -100,6 +102,73 @@ public class RepositoryQaService {
                 answer,
                 references
         );
+    }
+
+    public SseEmitter askStream(String owner, String repo, RepositoryQuestionRequest request) {
+        SseEmitter emitter = new SseEmitter(120_000L);
+        String fullName = owner + "/" + repo;
+
+        Thread.startVirtualThread(() -> {
+            try {
+                List<CodeReference> references = findRelevantReferences(
+                        owner,
+                        repo,
+                        request.question(),
+                        request.effectiveTopK(),
+                        request.branch()
+                );
+                emitter.send(SseEmitter.event().name("references").data(references));
+
+                if (references.isEmpty()) {
+                    emitter.send(SseEmitter.event().name("token").data(
+                            "No indexed code chunks with embeddings were found for '" + fullName
+                                    + "'. Re-index the repository with generateEmbeddings=true."
+                    ));
+                    emitter.send(SseEmitter.event().name("done").data(""));
+                    emitter.complete();
+                    return;
+                }
+
+                String userPrompt = buildUserPrompt(fullName, request.question(), references);
+                omniRouteClient.streamChat(SYSTEM_PROMPT, userPrompt, token -> {
+                    try {
+                        emitter.send(SseEmitter.event().name("token").data(token));
+                    } catch (IOException ex) {
+                        throw new RuntimeException(ex);
+                    }
+                });
+                emitter.send(SseEmitter.event().name("done").data(""));
+                emitter.complete();
+            } catch (Exception ex) {
+                emitter.completeWithError(ex);
+            }
+        });
+
+        return emitter;
+    }
+
+    private String buildUserPrompt(String fullName, String question, List<CodeReference> references) {
+        String context = references.stream()
+                .map(ref -> """
+                        ### File: %s (chunk %d, similarity: %.4f)
+                        ```
+                        %s
+                        ```
+                        """.formatted(
+                        ref.filePath(),
+                        ref.chunkIndex(),
+                        ref.similarity() != null ? ref.similarity() : 0.0,
+                        ref.content()
+                ))
+                .collect(Collectors.joining("\n"));
+
+        return """
+                Repository: %s
+                Question: %s
+
+                Relevant Code Snippets:
+                %s
+                """.formatted(fullName, question, context);
     }
 
     private List<CodeReference> findRelevantReferences(

@@ -29,6 +29,7 @@ export default function App() {
   const [generateEmbeddings, setGenerateEmbeddings] = useState(true);
 
   const [question, setQuestion] = useState('');
+  const [streamQa, setStreamQa] = useState(false);
   const [qaResult, setQaResult] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -311,13 +312,34 @@ export default function App() {
                 onChange={(e) => setQuestion(e.target.value)}
               />
               <div className="row" style={{ marginTop: 12 }}>
+                <label className="muted row">
+                  <input
+                    type="checkbox"
+                    checked={streamQa}
+                    onChange={(e) => setStreamQa(e.target.checked)}
+                  />
+                  Stream (SSE)
+                </label>
                 <button
                   className="btn"
                   disabled={loading || !question.trim()}
                   onClick={() =>
-                    runAction(async () =>
-                      setQaResult(await api.ask(owner, repo, { question, topK: 5 }, apiKey))
-                    )
+                    runAction(async () => {
+                      if (!streamQa) {
+                        setQaResult(await api.ask(owner, repo, { question, topK: 5 }, apiKey));
+                        return;
+                      }
+                      setQaResult({ model: 'streaming', answer: '', references: [] });
+                      await api.askStream(owner, repo, { question, topK: 5 }, apiKey, {
+                        onReferences: (refs) =>
+                          setQaResult((prev) => ({ ...(prev || {}), references: refs })),
+                        onToken: (token) =>
+                          setQaResult((prev) => ({
+                            ...(prev || {}),
+                            answer: (prev?.answer || '') + token
+                          }))
+                      });
+                    })
                   }
                 >
                   Ask RepoInsight AI
