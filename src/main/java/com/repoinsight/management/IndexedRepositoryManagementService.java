@@ -31,15 +31,23 @@ public class IndexedRepositoryManagementService {
     }
 
     public IndexedRepositoryStatus getStatus(String owner, String repo) {
+        return getStatus(owner, repo, null);
+    }
+
+    public IndexedRepositoryStatus getStatus(String owner, String repo, String branch) {
         String fullName = owner + "/" + repo;
-        IndexedRepository indexed = repositoryStore.findByFullName(fullName)
+        IndexedRepository indexed = repositoryStore.findByFullNameAndBranch(fullName, branch)
                 .orElseThrow(() -> new RepositoryNotIndexedException(fullName));
         return toStatus(indexed);
     }
 
     public void delete(String owner, String repo) {
+        delete(owner, repo, null);
+    }
+
+    public void delete(String owner, String repo, String branch) {
         String fullName = owner + "/" + repo;
-        int deleted = repositoryStore.deleteByFullName(fullName);
+        int deleted = repositoryStore.deleteByFullNameAndBranch(fullName, branch);
         if (deleted == 0) {
             throw new RepositoryNotIndexedException(fullName);
         }

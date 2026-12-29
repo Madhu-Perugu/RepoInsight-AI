@@ -41,10 +41,10 @@ public class RepositoryAuditService {
 
     public RepositoryAuditResponse audit(String owner, String repo, RepositoryAuditRequest request) {
         String fullName = owner + "/" + repo;
-        IndexedRepository indexedRepo = repositoryStore.findByFullName(fullName)
+        RepositoryAuditRequest effectiveRequest = request != null ? request : new RepositoryAuditRequest(null, null, null);
+        IndexedRepository indexedRepo = repositoryStore.findByFullNameAndBranch(fullName, effectiveRequest.branch())
                 .orElseThrow(() -> new RepositoryNotIndexedException(fullName));
 
-        RepositoryAuditRequest effectiveRequest = request != null ? request : new RepositoryAuditRequest(null, null);
         AuditFocus focus = effectiveRequest.effectiveFocus();
         int maxChunks = effectiveRequest.effectiveMaxChunks();
 

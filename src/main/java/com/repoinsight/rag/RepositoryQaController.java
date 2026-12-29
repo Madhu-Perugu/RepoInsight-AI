@@ -42,8 +42,9 @@ public class RepositoryQaController {
             @PathVariable String owner,
             @PathVariable String repo,
             @RequestParam String query,
-            @RequestParam(defaultValue = "5") int topK
+            @RequestParam(defaultValue = "5") int topK,
+            @RequestParam(required = false) String branch
     ) {
-        return qaService.search(owner, repo, query, topK);
+        return qaService.search(owner, repo, query, topK, branch);
     }
 }

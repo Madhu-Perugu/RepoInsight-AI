@@ -5,10 +5,15 @@ package com.repoinsight.audit;
  */
 public record RepositoryAuditRequest(
         AuditFocus focus,
-        Integer maxChunks
+        Integer maxChunks,
+        String branch
 ) {
     public static final int DEFAULT_MAX_CHUNKS = 15;
     public static final int MAX_CHUNKS_LIMIT = 40;
+
+    public RepositoryAuditRequest(AuditFocus focus, Integer maxChunks) {
+        this(focus, maxChunks, null);
+    }
 
     public AuditFocus effectiveFocus() {
         return focus != null ? focus : AuditFocus.FULL;

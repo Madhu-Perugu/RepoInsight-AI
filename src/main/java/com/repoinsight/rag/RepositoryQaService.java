@@ -38,10 +38,14 @@ public class RepositoryQaService {
     }
 
     public List<CodeReference> search(String owner, String repo, String query, int topK) {
+        return search(owner, repo, query, topK, null);
+    }
+
+    public List<CodeReference> search(String owner, String repo, String query, int topK, String branch) {
         int clampedTopK = topK <= 0
                 ? RepositoryQuestionRequest.DEFAULT_TOP_K
                 : Math.min(topK, RepositoryQuestionRequest.MAX_TOP_K);
-        return findRelevantReferences(owner, repo, query, clampedTopK);
+        return findRelevantReferences(owner, repo, query, clampedTopK, branch);
     }
 
     public RepositoryQuestionResponse ask(String owner, String repo, RepositoryQuestionRequest request) {
@@ -50,7 +54,8 @@ public class RepositoryQaService {
                 owner,
                 repo,
                 request.question(),
-                request.effectiveTopK()
+                request.effectiveTopK(),
+                request.branch()
         );
 
         if (references.isEmpty()) {
@@ -97,9 +102,15 @@ public class RepositoryQaService {
         );
     }
 
-    private List<CodeReference> findRelevantReferences(String owner, String repo, String query, int topK) {
+    private List<CodeReference> findRelevantReferences(
+            String owner,
+            String repo,
+            String query,
+            int topK,
+            String branch
+    ) {
         String fullName = owner + "/" + repo;
-        IndexedRepository indexedRepo = repositoryStore.findByFullName(fullName)
+        IndexedRepository indexedRepo = repositoryStore.findByFullNameAndBranch(fullName, branch)
                 .orElseThrow(() -> new RepositoryNotIndexedException(fullName));
 
         float[] queryEmbedding = omniRouteClient.embed(query);

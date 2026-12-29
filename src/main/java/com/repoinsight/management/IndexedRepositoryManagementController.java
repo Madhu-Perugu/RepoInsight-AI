@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -34,18 +35,20 @@ public class IndexedRepositoryManagementController {
     @Operation(summary = "Get index status and chunk count for a repository")
     public IndexedRepositoryStatus getRepositoryStatus(
             @PathVariable String owner,
-            @PathVariable String repo
+            @PathVariable String repo,
+            @RequestParam(required = false) String branch
     ) {
-        return managementService.getStatus(owner, repo);
+        return managementService.getStatus(owner, repo, branch);
     }
 
     @DeleteMapping("/{owner}/{repo}")
     @Operation(summary = "Delete an indexed repository and its stored chunks")
     public ResponseEntity<Void> deleteRepository(
             @PathVariable String owner,
-            @PathVariable String repo
+            @PathVariable String repo,
+            @RequestParam(required = false) String branch
     ) {
-        managementService.delete(owner, repo);
+        managementService.delete(owner, repo, branch);
         return ResponseEntity.noContent().build();
     }
 }
