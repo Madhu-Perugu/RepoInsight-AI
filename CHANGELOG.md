@@ -2,6 +2,14 @@
 
 All notable changes to **RepoInsight AI** will be documented in this file.
 
+## [1.2.0] - 2026-12-29
+
+### Added
+- **Interactive File Browser**: Two-pane repository file tree browser in the React dashboard with live path filtering, raw source preview, and one-click **"Analyze with AI →"** navigation.
+- **Markdown Report Export**: Download **File Analysis**, **Audit Report**, and **PR Review** outputs directly as `.md` files from the UI.
+- **Multi-Branch Indexing**: Store, query, audit, and delete multiple branches per repository independently (`UNIQUE (full_name, default_branch)`).
+- **Streaming AI Responses (SSE)**: Real-time Server-Sent Events streaming for RAG Q&A via `POST /api/v1/repositories/{owner}/{repo}/ask/stream` and an optional **Stream (SSE)** toggle in the UI.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
