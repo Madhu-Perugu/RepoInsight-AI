@@ -48,7 +48,7 @@ class IndexedRepositoryManagementServiceTest {
 
     @Test
     void getStatusThrowsWhenNotIndexed() {
-        when(repositoryStore.findByFullName("unknown/repo")).thenReturn(Optional.empty());
+        when(repositoryStore.findByFullNameAndBranch("unknown/repo", null)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getStatus("unknown", "repo"))
                 .isInstanceOf(RepositoryNotIndexedException.class);
@@ -56,16 +56,16 @@ class IndexedRepositoryManagementServiceTest {
 
     @Test
     void deleteRemovesIndexedRepository() {
-        when(repositoryStore.deleteByFullName("octocat/Hello-World")).thenReturn(1);
+        when(repositoryStore.deleteByFullNameAndBranch("octocat/Hello-World", null)).thenReturn(1);
 
         service.delete("octocat", "Hello-World");
 
-        verify(repositoryStore).deleteByFullName("octocat/Hello-World");
+        verify(repositoryStore).deleteByFullNameAndBranch("octocat/Hello-World", null);
     }
 
     @Test
     void deleteThrowsWhenNotIndexed() {
-        when(repositoryStore.deleteByFullName("unknown/repo")).thenReturn(0);
+        when(repositoryStore.deleteByFullNameAndBranch("unknown/repo", null)).thenReturn(0);
 
         assertThatThrownBy(() -> service.delete("unknown", "repo"))
                 .isInstanceOf(RepositoryNotIndexedException.class);

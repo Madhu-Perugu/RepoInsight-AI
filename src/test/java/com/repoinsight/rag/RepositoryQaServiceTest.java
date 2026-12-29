@@ -50,7 +50,7 @@ class RepositoryQaServiceTest {
                 10L, 1L, "src/App.java", 0, "public class App {}", 0.92, Instant.now()
         );
 
-        when(repositoryStore.findByFullName("octocat/Hello-World")).thenReturn(Optional.of(repo));
+        when(repositoryStore.findByFullNameAndBranch("octocat/Hello-World", null)).thenReturn(Optional.of(repo));
         when(omniRouteClient.embed("How does App start?")).thenReturn(queryVector);
         when(codeChunkStore.findSimilarChunks(1L, queryVector, 5)).thenReturn(List.of(chunk));
         when(omniRouteClient.getConfiguredModel()).thenReturn("gemini-2.5-flash");
@@ -69,7 +69,7 @@ class RepositoryQaServiceTest {
 
     @Test
     void askThrowsWhenRepositoryIsNotIndexed() {
-        when(repositoryStore.findByFullName("unknown/repo")).thenReturn(Optional.empty());
+        when(repositoryStore.findByFullNameAndBranch("unknown/repo", null)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> qaService.ask(
                 "unknown", "repo", new RepositoryQuestionRequest("What is this?", 5)
@@ -88,7 +88,7 @@ class RepositoryQaServiceTest {
         );
         float[] queryVector = new float[] {0.1f, 0.2f};
 
-        when(repositoryStore.findByFullName("octocat/Hello-World")).thenReturn(Optional.of(repo));
+        when(repositoryStore.findByFullNameAndBranch("octocat/Hello-World", null)).thenReturn(Optional.of(repo));
         when(omniRouteClient.embed("Explain architecture")).thenReturn(queryVector);
         when(codeChunkStore.findSimilarChunks(eq(2L), eq(queryVector), eq(3))).thenReturn(List.of());
         when(omniRouteClient.getConfiguredModel()).thenReturn("gemini-2.5-flash");

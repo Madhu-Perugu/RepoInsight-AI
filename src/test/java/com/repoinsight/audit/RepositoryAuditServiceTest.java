@@ -51,7 +51,7 @@ class RepositoryAuditServiceTest {
                 new CodeChunk(3L, 1L, "B.java", 0, "class B {}", null, Instant.now())
         );
 
-        when(repositoryStore.findByFullName("octocat/Hello-World")).thenReturn(Optional.of(repo));
+        when(repositoryStore.findByFullNameAndBranch("octocat/Hello-World", null)).thenReturn(Optional.of(repo));
         when(codeChunkStore.findByRepositoryId(1L)).thenReturn(chunks);
         when(omniRouteClient.getConfiguredModel()).thenReturn("gemini-2.5-flash");
         when(omniRouteClient.chat(anyString(), contains("Audit Focus: BUGS")))
@@ -69,7 +69,7 @@ class RepositoryAuditServiceTest {
 
     @Test
     void auditThrowsWhenRepositoryNotIndexed() {
-        when(repositoryStore.findByFullName("unknown/repo")).thenReturn(Optional.empty());
+        when(repositoryStore.findByFullNameAndBranch("unknown/repo", null)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> auditService.audit("unknown", "repo", null))
                 .isInstanceOf(RepositoryNotIndexedException.class);
@@ -83,7 +83,7 @@ class RepositoryAuditServiceTest {
                 "Demo", "main", "Java", 10, 2, "https://github.com/octocat/Hello-World", Instant.now()
         );
 
-        when(repositoryStore.findByFullName("octocat/Hello-World")).thenReturn(Optional.of(repo));
+        when(repositoryStore.findByFullNameAndBranch("octocat/Hello-World", null)).thenReturn(Optional.of(repo));
         when(codeChunkStore.findByRepositoryId(1L)).thenReturn(List.of());
         when(omniRouteClient.getConfiguredModel()).thenReturn("gemini-2.5-flash");
 

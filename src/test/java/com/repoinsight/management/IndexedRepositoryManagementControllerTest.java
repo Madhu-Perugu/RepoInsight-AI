@@ -45,7 +45,7 @@ class IndexedRepositoryManagementControllerTest {
                 "octocat/Hello-World", "main", "Java", 10, 2,
                 "https://github.com/octocat/Hello-World", 8L, Instant.now()
         );
-        when(managementService.getStatus("octocat", "Hello-World")).thenReturn(status);
+        when(managementService.getStatus("octocat", "Hello-World", null)).thenReturn(status);
 
         mockMvc.perform(get("/api/v1/repositories/octocat/Hello-World/status"))
                 .andExpect(status().isOk())
@@ -62,7 +62,7 @@ class IndexedRepositoryManagementControllerTest {
     @Test
     void deleteRepositoryReturnsNotFoundWhenUnindexed() throws Exception {
         doThrow(new RepositoryNotIndexedException("unknown/repo"))
-                .when(managementService).delete("unknown", "repo");
+                .when(managementService).delete("unknown", "repo", null);
 
         mockMvc.perform(delete("/api/v1/repositories/unknown/repo"))
                 .andExpect(status().isNotFound())

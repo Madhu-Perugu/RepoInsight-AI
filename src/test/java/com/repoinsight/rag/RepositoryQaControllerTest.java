@@ -82,7 +82,7 @@ class RepositoryQaControllerTest {
 
     @Test
     void searchReturnsMatchingCodeReferences() throws Exception {
-        when(qaService.search("octocat", "Hello-World", "hello", 5))
+        when(qaService.search("octocat", "Hello-World", "hello", 5, null))
                 .thenReturn(List.of(new CodeReference("README", 0, 0.89, "Hello World!")));
 
         mockMvc.perform(get("/api/v1/repositories/octocat/Hello-World/search")
