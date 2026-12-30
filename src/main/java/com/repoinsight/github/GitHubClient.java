@@ -115,4 +115,11 @@ public class GitHubClient {
                 .retrieve()
                 .toBodilessEntity();
     }
+
+    public GitHubCompareResponse fetchComparison(String owner, String repo, String base, String head) {
+        return restClient.get()
+                .uri("/repos/{owner}/{repo}/compare/{basehead}", owner, repo, base + "..." + head)
+                .retrieve()
+                .body(GitHubCompareResponse.class);
+    }
 }
