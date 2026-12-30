@@ -11,6 +11,7 @@ const TABS = [
   { id: 'file', label: 'File Analysis' },
   { id: 'audit', label: 'Audit Report' },
   { id: 'pr', label: 'PR Review' },
+  { id: 'compare', label: 'Compare Refs' },
   { id: 'jobs', label: 'Indexing Jobs' },
   { id: 'history', label: 'History' }
 ];
@@ -52,6 +53,10 @@ export default function App() {
   const [prNumber, setPrNumber] = useState('1');
   const [prFocus, setPrFocus] = useState('');
   const [prResult, setPrResult] = useState(null);
+
+  const [compareBase, setCompareBase] = useState('v1.0.0');
+  const [compareHead, setCompareHead] = useState('main');
+  const [compareResult, setCompareResult] = useState(null);
 
   const [history, setHistory] = useState([]);
 
@@ -596,6 +601,67 @@ export default function App() {
                   </div>
                   <div className="markdown">
                     <ReactMarkdown>{prResult.review || ''}</ReactMarkdown>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === 'compare' && (
+            <section className="card">
+              <h2>Compare Branches, Tags, or Commits</h2>
+              <div className="row">
+                <input
+                  value={compareBase}
+                  onChange={(e) => setCompareBase(e.target.value)}
+                  placeholder="Base ref (e.g., v1.0.0)"
+                />
+                <span className="muted">...</span>
+                <input
+                  value={compareHead}
+                  onChange={(e) => setCompareHead(e.target.value)}
+                  placeholder="Head ref (e.g., main)"
+                />
+                <button
+                  className="btn"
+                  disabled={loading || !compareBase.trim() || !compareHead.trim()}
+                  onClick={() =>
+                    runAction(async () =>
+                      setCompareResult(
+                        await api.compareRefs(
+                          owner,
+                          repo,
+                          { base: compareBase.trim(), head: compareHead.trim(), maxFiles: 15 },
+                          apiKey
+                        )
+                      )
+                    )
+                  }
+                >
+                  Compare & Summarize
+                </button>
+              </div>
+              {compareResult && (
+                <div style={{ marginTop: 16 }}>
+                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span className="muted">
+                      {compareResult.base}...{compareResult.head} ({compareResult.status},{' '}
+                      {compareResult.totalCommits} commits)
+                    </span>
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() =>
+                        downloadMarkdown(
+                          `${repo}-compare-${compareResult.base}-${compareResult.head}.md`,
+                          `# ${compareResult.repository}: ${compareResult.base}...${compareResult.head}\n\n${compareResult.summary || ''}`
+                        )
+                      }
+                    >
+                      Export .md
+                    </button>
+                  </div>
+                  <div className="markdown">
+                    <ReactMarkdown>{compareResult.summary || ''}</ReactMarkdown>
                   </div>
                 </div>
               )}

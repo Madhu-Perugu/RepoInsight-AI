@@ -266,4 +266,51 @@ describe('App dashboard', () => {
       expect(screen.getByText(/\[AUDIT\] octocat\/Hello-World/i)).toBeInTheDocument();
     });
   });
+
+  it('compares two refs in Compare Refs tab', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url) => {
+        if (url.endsWith('/health')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({ status: 'UP' })
+          });
+        }
+        if (url.endsWith('/compare')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                repository: 'octocat/Hello-World',
+                base: 'v1.0.0',
+                head: 'main',
+                status: 'ahead',
+                totalCommits: 3,
+                summary: '### Changelog\n\nAdded compare endpoint.'
+              })
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify([])
+        });
+      })
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByText('Compare Refs'));
+    await waitFor(() => {
+      expect(screen.getByText('Compare & Summarize')).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByText('Compare & Summarize'));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Changelog' })).toBeInTheDocument();
+    });
+    expect(screen.getByText('Added compare endpoint.')).toBeInTheDocument();
+  });
 });
