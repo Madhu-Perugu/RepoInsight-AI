@@ -2,6 +2,14 @@
 
 All notable changes to **RepoInsight AI** will be documented in this file.
 
+## [1.3.0] - 2026-12-30
+
+### Added
+- **Saved Analysis History**: Persisted `analysis_history` table in PostgreSQL with `GET /api/v1/history`, `DELETE /api/v1/history/{id}`, automatic recording across File Analysis, Audit, PR Review, and RAG Q&A, plus a **History** tab in the React UI.
+- **Branch & Release Comparison**: `POST /api/v1/repositories/{owner}/{repo}/compare` and a **Compare Refs** tab to generate AI changelogs and risk summaries between any two branches, tags, or commits.
+- **Language-Aware Code Chunking**: `CodeChunker` now splits Java, Kotlin, Python, JS/TS, Go, and C# files along class/method/function boundaries before falling back to overlapping line windows.
+- **Live Smoke Test Script**: Added `scripts/smoke-test.ps1` for one-command end-to-end verification against a running stack.
+
 ## [1.2.0] - 2026-12-29
 
 ### Added
