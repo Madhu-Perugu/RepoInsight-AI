@@ -48,3 +48,17 @@ CREATE TABLE IF NOT EXISTS indexing_jobs (
 
 CREATE INDEX IF NOT EXISTS idx_indexing_jobs_created_at
     ON indexing_jobs (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS analysis_history (
+    id BIGSERIAL PRIMARY KEY,
+    kind VARCHAR(32) NOT NULL,
+    repository VARCHAR(511) NOT NULL,
+    target VARCHAR(511),
+    model VARCHAR(128) NOT NULL,
+    prompt_summary TEXT,
+    output TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_analysis_history_created_at
+    ON analysis_history (created_at DESC);
