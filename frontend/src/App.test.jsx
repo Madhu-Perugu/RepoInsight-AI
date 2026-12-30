@@ -221,4 +221,49 @@ describe('App dashboard', () => {
     expect(screen.getByText('Single-File AI Analysis')).toBeInTheDocument();
     expect(screen.getByDisplayValue('src/App.java')).toBeInTheDocument();
   });
+
+  it('loads saved history entries in History tab', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url) => {
+        if (url.endsWith('/health')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({ status: 'UP' })
+          });
+        }
+        if (url.endsWith('/history')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify([
+                {
+                  id: 1,
+                  kind: 'AUDIT',
+                  repository: 'octocat/Hello-World',
+                  target: 'FULL',
+                  model: 'gemini-2.5-flash',
+                  promptSummary: 'Full audit',
+                  output: 'All good.'
+                }
+              ])
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify([])
+        });
+      })
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByText('History'));
+
+    await waitFor(() => {
+      expect(screen.getByText(/\[AUDIT\] octocat\/Hello-World/i)).toBeInTheDocument();
+    });
+  });
 });

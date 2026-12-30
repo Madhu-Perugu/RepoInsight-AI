@@ -11,7 +11,8 @@ const TABS = [
   { id: 'file', label: 'File Analysis' },
   { id: 'audit', label: 'Audit Report' },
   { id: 'pr', label: 'PR Review' },
-  { id: 'jobs', label: 'Indexing Jobs' }
+  { id: 'jobs', label: 'Indexing Jobs' },
+  { id: 'history', label: 'History' }
 ];
 
 export default function App() {
@@ -52,6 +53,8 @@ export default function App() {
   const [prFocus, setPrFocus] = useState('');
   const [prResult, setPrResult] = useState(null);
 
+  const [history, setHistory] = useState([]);
+
   useEffect(() => {
     api.health().then(() => setHealth('UP')).catch(() => setHealth('DOWN'));
   }, []);
@@ -70,10 +73,12 @@ export default function App() {
 
   const loadRepos = () => runAction(async () => setRepos(await api.listRepositories(apiKey)));
   const loadJobs = () => runAction(async () => setJobs(await api.listJobs(apiKey)));
+  const loadHistory = () => runAction(async () => setHistory(await api.listHistory('', apiKey)));
 
   useEffect(() => {
     if (tab === 'overview') loadRepos();
     if (tab === 'jobs') loadJobs();
+    if (tab === 'history') loadHistory();
   }, [tab]);
 
   return (
@@ -630,6 +635,46 @@ export default function App() {
                     ))}
                   </tbody>
                 </table>
+              )}
+            </section>
+          )}
+
+          {tab === 'history' && (
+            <section className="card">
+              <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+                <h2 style={{ margin: 0 }}>Saved Analysis History</h2>
+                <button className="btn btn-secondary" onClick={loadHistory} disabled={loading}>
+                  Refresh
+                </button>
+              </div>
+              {history.length === 0 ? (
+                <p className="muted">No saved analyses yet.</p>
+              ) : (
+                history.map((entry) => (
+                  <details key={entry.id} className="citation">
+                    <summary>
+                      [{entry.kind}] {entry.repository} {entry.target ? `(${entry.target})` : ''} —{' '}
+                      {entry.promptSummary}
+                    </summary>
+                    <div className="row" style={{ justifyContent: 'space-between', margin: '8px 0' }}>
+                      <span className="muted">Model: {entry.model}</span>
+                      <button
+                        className="btn btn-danger"
+                        onClick={() =>
+                          runAction(async () => {
+                            await api.deleteHistory(entry.id, apiKey);
+                            setHistory(await api.listHistory('', apiKey));
+                          })
+                        }
+                      >
+                        Delete
+                      </button>
+                    </div>
+                    <div className="markdown">
+                      <ReactMarkdown>{entry.output || ''}</ReactMarkdown>
+                    </div>
+                  </details>
+                ))
               )}
             </section>
           )}

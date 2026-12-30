@@ -97,5 +97,10 @@ export const api = {
   audit: (owner, repo, payload, apiKey) =>
     request(`/repositories/${owner}/${repo}/audit`, { method: 'POST', body: payload, apiKey }),
   reviewPr: (owner, repo, pullNumber, payload, apiKey) =>
-    request(`/repositories/${owner}/${repo}/pulls/${pullNumber}/review`, { method: 'POST', body: payload, apiKey })
+    request(`/repositories/${owner}/${repo}/pulls/${pullNumber}/review`, { method: 'POST', body: payload, apiKey }),
+  listHistory: (repository, apiKey) => {
+    const query = repository && repository.trim() ? `?repository=${encodeURIComponent(repository.trim())}` : '';
+    return request(`/history${query}`, { apiKey });
+  },
+  deleteHistory: (id, apiKey) => request(`/history/${id}`, { method: 'DELETE', apiKey })
 };
