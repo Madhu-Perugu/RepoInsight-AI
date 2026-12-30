@@ -30,4 +30,23 @@ class CodeChunkerTest {
         assertThat(chunker.chunk("   \n\t  ")).isEmpty();
         assertThat(chunker.chunk(null)).isEmpty();
     }
+
+    @Test
+    void splitsJavaFileAtMethodBoundaryWhenLong() {
+        StringBuilder sb = new StringBuilder("public class Demo {\n");
+        for (int i = 0; i < 40; i++) {
+            sb.append("    // padding line ").append(i).append("\n");
+        }
+        sb.append("    public void secondMethod() {\n");
+        for (int i = 0; i < 50; i++) {
+            sb.append("        int x").append(i).append(" = ").append(i).append(";\n");
+        }
+        sb.append("    }\n}\n");
+
+        List<String> chunks = chunker.chunk("src/Demo.java", sb.toString());
+
+        assertThat(chunks).hasSizeGreaterThanOrEqualTo(2);
+        assertThat(chunks.get(0)).doesNotContain("public void secondMethod()");
+        assertThat(chunks.get(1)).startsWith("    public void secondMethod()");
+    }
 }

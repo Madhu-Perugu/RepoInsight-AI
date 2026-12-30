@@ -83,7 +83,7 @@ public class RepositoryIndexingService {
 
         for (String path : targetFiles) {
             String content = gitHubClient.fetchFileContent(owner, repo, path, targetBranch);
-            List<String> chunks = codeChunker.chunk(content);
+            List<String> chunks = codeChunker.chunk(path, content);
             for (int i = 0; i < chunks.size(); i++) {
                 String chunkText = chunks.get(i);
                 float[] embedding = generateEmbeddings ? omniRouteClient.embed(chunkText) : null;
