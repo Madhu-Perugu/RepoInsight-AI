@@ -1,6 +1,7 @@
 package com.repoinsight.rag;
 
 import com.repoinsight.ai.OmniRouteClient;
+import com.repoinsight.history.AnalysisHistoryStore;
 import com.repoinsight.persistence.CodeChunk;
 import com.repoinsight.persistence.CodeChunkStore;
 import com.repoinsight.persistence.IndexedRepository;
@@ -28,15 +29,18 @@ public class RepositoryQaService {
     private final IndexedRepositoryStore repositoryStore;
     private final CodeChunkStore codeChunkStore;
     private final OmniRouteClient omniRouteClient;
+    private final AnalysisHistoryStore historyStore;
 
     public RepositoryQaService(
             IndexedRepositoryStore repositoryStore,
             CodeChunkStore codeChunkStore,
-            OmniRouteClient omniRouteClient
+            OmniRouteClient omniRouteClient,
+            AnalysisHistoryStore historyStore
     ) {
         this.repositoryStore = repositoryStore;
         this.codeChunkStore = codeChunkStore;
         this.omniRouteClient = omniRouteClient;
+        this.historyStore = historyStore;
     }
 
     public List<CodeReference> search(String owner, String repo, String query, int topK) {
@@ -94,11 +98,16 @@ public class RepositoryQaService {
                 """.formatted(fullName, request.question(), context);
 
         String answer = omniRouteClient.chat(SYSTEM_PROMPT, userPrompt);
+        String model = omniRouteClient.getConfiguredModel();
+
+        if (historyStore != null) {
+            historyStore.record("RAG_QA", fullName, request.branch(), model, request.question(), answer);
+        }
 
         return new RepositoryQuestionResponse(
                 fullName,
                 request.question(),
-                omniRouteClient.getConfiguredModel(),
+                model,
                 answer,
                 references
         );

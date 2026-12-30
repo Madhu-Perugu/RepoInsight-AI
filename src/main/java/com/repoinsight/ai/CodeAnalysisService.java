@@ -2,6 +2,7 @@ package com.repoinsight.ai;
 
 import com.repoinsight.github.RepositoryFileResponse;
 import com.repoinsight.github.RepositoryService;
+import com.repoinsight.history.AnalysisHistoryStore;
 import org.springframework.stereotype.Service;
 
 /**
@@ -22,10 +23,16 @@ public class CodeAnalysisService {
 
     private final RepositoryService repositoryService;
     private final OmniRouteClient omniRouteClient;
+    private final AnalysisHistoryStore historyStore;
 
-    public CodeAnalysisService(RepositoryService repositoryService, OmniRouteClient omniRouteClient) {
+    public CodeAnalysisService(
+            RepositoryService repositoryService,
+            OmniRouteClient omniRouteClient,
+            AnalysisHistoryStore historyStore
+    ) {
         this.repositoryService = repositoryService;
         this.omniRouteClient = omniRouteClient;
+        this.historyStore = historyStore;
     }
 
     public CodeAnalysisResponse analyzeFile(String owner, String repo, CodeAnalysisRequest request) {
@@ -51,12 +58,18 @@ public class CodeAnalysisService {
                 """.formatted(owner, repo, file.path(), effectiveQuestion, file.content());
 
         String analysis = omniRouteClient.chat(SYSTEM_PROMPT, userPrompt);
+        String model = omniRouteClient.getConfiguredModel();
+        String fullName = owner + "/" + repo;
+
+        if (historyStore != null) {
+            historyStore.record("FILE_ANALYSIS", fullName, file.path(), model, effectiveQuestion, analysis);
+        }
 
         return new CodeAnalysisResponse(
-                owner + "/" + repo,
+                fullName,
                 file.path(),
                 file.ref(),
-                omniRouteClient.getConfiguredModel(),
+                model,
                 effectiveQuestion,
                 analysis
         );

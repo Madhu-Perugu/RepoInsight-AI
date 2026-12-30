@@ -4,6 +4,7 @@ import com.repoinsight.ai.OmniRouteClient;
 import com.repoinsight.github.GitHubClient;
 import com.repoinsight.github.GitHubPullRequestFile;
 import com.repoinsight.github.GitHubPullRequestResponse;
+import com.repoinsight.history.AnalysisHistoryStore;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -27,10 +28,16 @@ public class PullRequestReviewService {
 
     private final GitHubClient gitHubClient;
     private final OmniRouteClient omniRouteClient;
+    private final AnalysisHistoryStore historyStore;
 
-    public PullRequestReviewService(GitHubClient gitHubClient, OmniRouteClient omniRouteClient) {
+    public PullRequestReviewService(
+            GitHubClient gitHubClient,
+            OmniRouteClient omniRouteClient,
+            AnalysisHistoryStore historyStore
+    ) {
         this.gitHubClient = gitHubClient;
         this.omniRouteClient = omniRouteClient;
+        this.historyStore = historyStore;
     }
 
     public PullRequestReviewResponse reviewPullRequest(
@@ -107,6 +114,11 @@ public class PullRequestReviewService {
         );
 
         String review = omniRouteClient.chat(SYSTEM_PROMPT, userPrompt);
+        String model = omniRouteClient.getConfiguredModel();
+
+        if (historyStore != null) {
+            historyStore.record("PR_REVIEW", fullName, "PR #" + pr.number(), model, pr.title(), review);
+        }
 
         return new PullRequestReviewResponse(
                 fullName,
@@ -114,7 +126,7 @@ public class PullRequestReviewService {
                 pr.title(),
                 pr.state(),
                 pr.htmlUrl(),
-                omniRouteClient.getConfiguredModel(),
+                model,
                 reviewableFiles.size(),
                 reviewedFilenames,
                 review,

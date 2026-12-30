@@ -1,6 +1,7 @@
 package com.repoinsight.audit;
 
 import com.repoinsight.ai.OmniRouteClient;
+import com.repoinsight.history.AnalysisHistoryStore;
 import com.repoinsight.persistence.CodeChunk;
 import com.repoinsight.persistence.CodeChunkStore;
 import com.repoinsight.persistence.IndexedRepository;
@@ -28,15 +29,18 @@ public class RepositoryAuditService {
     private final IndexedRepositoryStore repositoryStore;
     private final CodeChunkStore codeChunkStore;
     private final OmniRouteClient omniRouteClient;
+    private final AnalysisHistoryStore historyStore;
 
     public RepositoryAuditService(
             IndexedRepositoryStore repositoryStore,
             CodeChunkStore codeChunkStore,
-            OmniRouteClient omniRouteClient
+            OmniRouteClient omniRouteClient,
+            AnalysisHistoryStore historyStore
     ) {
         this.repositoryStore = repositoryStore;
         this.codeChunkStore = codeChunkStore;
         this.omniRouteClient = omniRouteClient;
+        this.historyStore = historyStore;
     }
 
     public RepositoryAuditResponse audit(String owner, String repo, RepositoryAuditRequest request) {
@@ -99,13 +103,18 @@ public class RepositoryAuditService {
         );
 
         String report = omniRouteClient.chat(SYSTEM_PROMPT, userPrompt);
+        String model = omniRouteClient.getConfiguredModel();
+
+        if (historyStore != null) {
+            historyStore.record("AUDIT", fullName, focus.name(), model, "Audit focus: " + focus, report);
+        }
 
         return new RepositoryAuditResponse(
                 fullName,
                 indexedRepo.language(),
                 indexedRepo.defaultBranch(),
                 focus,
-                omniRouteClient.getConfiguredModel(),
+                model,
                 selectedChunks.size(),
                 analyzedFiles,
                 report,
