@@ -98,6 +98,7 @@ Interactive API docs (Swagger UI): `http://localhost:8080/swagger-ui.html` (Open
 | `POST` | `/repositories/{owner}/{repo}/audit` | Generate a repository-wide audit report |
 | `POST` | `/repositories/{owner}/{repo}/pulls/{pullNumber}/review` | AI code review of a GitHub Pull Request's diffs |
 | `POST` | `/repositories/{owner}/{repo}/compare` | Compare two branches/tags/commits and generate an AI changelog |
+| `GET` | `/repositories/{owner}/{repo}/stack` | Detect tech-stack ecosystems and parse manifest dependencies |
 | `GET` | `/history` | List saved AI analyses, audits, PR reviews, and Q&A |
 | `DELETE` | `/history/{id}` | Delete a saved history entry |
 | `POST` | `/webhooks/github` | GitHub webhook listener (`ping`, `push` auto-re-index, `pull_request` auto-review) |
