@@ -2,6 +2,13 @@
 
 All notable changes to **RepoInsight AI** will be documented in this file.
 
+## [1.4.0] - 2027-01-02
+
+### Added
+- **Incremental SHA-Based Re-Indexing**: Tracks commit SHAs per repository and branch to skip redundant full re-indexing when unchanged.
+- **Tech-Stack & Dependency Analyzer**: Detects languages, frameworks, build tools, and dependencies across repository manifests.
+- **Scheduled Retention Cleanup**: Added `RetentionCleanupService` and `app.retention.*` configuration properties to automatically prune expired `COMPLETED`/`FAILED` indexing jobs and old analysis history entries.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added
