@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS code_chunks (
     file_path VARCHAR(1024) NOT NULL,
     chunk_index INTEGER NOT NULL,
     content TEXT NOT NULL,
+    file_sha VARCHAR(64),
     embedding vector(768),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (repository_id, file_path, chunk_index)

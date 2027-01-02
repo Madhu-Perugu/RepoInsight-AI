@@ -3,7 +3,9 @@ package com.repoinsight.persistence;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -26,19 +28,58 @@ public class CodeChunkStore {
             String content,
             float[] embedding
     ) {
+        saveChunk(repositoryId, filePath, chunkIndex, content, embedding, null);
+    }
+
+    public void saveChunk(
+            long repositoryId,
+            String filePath,
+            int chunkIndex,
+            String content,
+            float[] embedding,
+            String fileSha
+    ) {
         String vectorLiteral = embedding != null ? toVectorLiteral(embedding) : null;
         jdbcClient.sql("""
-                INSERT INTO code_chunks (repository_id, file_path, chunk_index, content, embedding)
-                VALUES (:repositoryId, :filePath, :chunkIndex, :content, CAST(:embedding AS vector))
+                INSERT INTO code_chunks (repository_id, file_path, chunk_index, content, file_sha, embedding)
+                VALUES (:repositoryId, :filePath, :chunkIndex, :content, :fileSha, CAST(:embedding AS vector))
                 ON CONFLICT (repository_id, file_path, chunk_index)
                 DO UPDATE SET content = EXCLUDED.content,
+                              file_sha = EXCLUDED.file_sha,
                               embedding = EXCLUDED.embedding
                 """)
                 .param("repositoryId", repositoryId)
                 .param("filePath", filePath)
                 .param("chunkIndex", chunkIndex)
                 .param("content", content)
+                .param("fileSha", fileSha)
                 .param("embedding", vectorLiteral)
+                .update();
+    }
+
+    public Map<String, String> findFileShasByRepositoryId(long repositoryId) {
+        Map<String, String> shas = new HashMap<>();
+        jdbcClient.sql("""
+                SELECT DISTINCT file_path, file_sha
+                FROM code_chunks
+                WHERE repository_id = :repositoryId
+                  AND file_sha IS NOT NULL
+                """)
+                .param("repositoryId", repositoryId)
+                .query(rs -> {
+                    shas.put(rs.getString("file_path"), rs.getString("file_sha"));
+                });
+        return shas;
+    }
+
+    public int deleteByRepositoryIdAndFilePath(long repositoryId, String filePath) {
+        return jdbcClient.sql("""
+                DELETE FROM code_chunks
+                WHERE repository_id = :repositoryId
+                  AND file_path = :filePath
+                """)
+                .param("repositoryId", repositoryId)
+                .param("filePath", filePath)
                 .update();
     }
 

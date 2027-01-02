@@ -10,12 +10,16 @@ import com.repoinsight.persistence.IndexedRepository;
 import com.repoinsight.persistence.IndexedRepositoryStore;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Ingests a GitHub repository's source files, splits them into chunks,
- * optionally generates embeddings via OmniRoute, and persists them in PostgreSQL.
+ * Ingests a GitHub repository's source files incrementally by Git blob SHA,
+ * splits modified/new files into chunks, optionally generates embeddings via OmniRoute,
+ * and persists them in PostgreSQL.
  */
 @Service
 public class RepositoryIndexingService {
@@ -66,36 +70,56 @@ public class RepositoryIndexingService {
                 now
         ));
 
-        codeChunkStore.deleteByRepositoryId(savedRepo.id());
-
         GitHubTreeResponse tree = gitHubClient.fetchRepositoryTree(owner, repo, targetBranch);
-        List<String> targetFiles = tree.tree() == null
+        List<GitHubTreeEntry> targetEntries = tree.tree() == null
                 ? List.of()
                 : tree.tree().stream()
                         .filter(entry -> "blob".equals(entry.type()))
-                        .map(GitHubTreeEntry::path)
-                        .filter(sourceFileFilter::isIndexable)
+                        .filter(entry -> sourceFileFilter.isIndexable(entry.path()))
                         .limit(effectiveRequest.effectiveMaxFiles())
                         .toList();
 
+        Set<String> targetPaths = targetEntries.stream()
+                .map(GitHubTreeEntry::path)
+                .collect(Collectors.toSet());
+
+        Map<String, String> existingShas = codeChunkStore.findFileShasByRepositoryId(savedRepo.id());
+        for (String existingPath : existingShas.keySet()) {
+            if (!targetPaths.contains(existingPath)) {
+                codeChunkStore.deleteByRepositoryIdAndFilePath(savedRepo.id(), existingPath);
+            }
+        }
+
         boolean generateEmbeddings = effectiveRequest.shouldGenerateEmbeddings();
+        int filesProcessed = 0;
+        int filesSkipped = 0;
         int chunksStored = 0;
 
-        for (String path : targetFiles) {
+        for (GitHubTreeEntry entry : targetEntries) {
+            String path = entry.path();
+            String sha = entry.sha();
+            if (sha != null && sha.equals(existingShas.get(path))) {
+                filesSkipped++;
+                continue;
+            }
+
+            codeChunkStore.deleteByRepositoryIdAndFilePath(savedRepo.id(), path);
             String content = gitHubClient.fetchFileContent(owner, repo, path, targetBranch);
             List<String> chunks = codeChunker.chunk(path, content);
             for (int i = 0; i < chunks.size(); i++) {
                 String chunkText = chunks.get(i);
                 float[] embedding = generateEmbeddings ? omniRouteClient.embed(chunkText) : null;
-                codeChunkStore.saveChunk(savedRepo.id(), path, i, chunkText, embedding);
+                codeChunkStore.saveChunk(savedRepo.id(), path, i, chunkText, embedding, sha);
                 chunksStored++;
             }
+            filesProcessed++;
         }
 
         return new IndexingResult(
                 savedRepo.fullName(),
                 targetBranch,
-                targetFiles.size(),
+                filesProcessed,
+                filesSkipped,
                 chunksStored,
                 generateEmbeddings,
                 now
