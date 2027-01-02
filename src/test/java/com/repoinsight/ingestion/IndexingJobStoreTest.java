@@ -3,6 +3,7 @@ package com.repoinsight.ingestion;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,5 +65,31 @@ class IndexingJobStoreTest {
         List<IndexingJob> all = jobStore.findAll();
         assertThat(all).hasSize(1);
         assertThat(all.getFirst().jobId()).isEqualTo("job-200");
+    }
+
+    @Test
+    void deleteOlderThanRemovesOnlyExpiredCompletedOrFailedJobs() {
+        Instant old = Instant.now().minus(40, ChronoUnit.DAYS);
+        Instant recent = Instant.now();
+
+        jobStore.save(new IndexingJob(
+                "job-old-done", "octocat/Hello-World", "main",
+                IndexingJobStatus.COMPLETED, null, null, old, old, old
+        ));
+        jobStore.save(new IndexingJob(
+                "job-old-running", "octocat/Hello-World", "main",
+                IndexingJobStatus.RUNNING, null, null, old, old, null
+        ));
+        jobStore.save(new IndexingJob(
+                "job-new-done", "octocat/Hello-World", "main",
+                IndexingJobStatus.COMPLETED, null, null, recent, recent, recent
+        ));
+
+        int deleted = jobStore.deleteOlderThan(Instant.now().minus(30, ChronoUnit.DAYS));
+
+        assertThat(deleted).isEqualTo(1);
+        assertThat(jobStore.findById("job-old-done")).isEmpty();
+        assertThat(jobStore.findById("job-old-running")).isPresent();
+        assertThat(jobStore.findById("job-new-done")).isPresent();
     }
 }

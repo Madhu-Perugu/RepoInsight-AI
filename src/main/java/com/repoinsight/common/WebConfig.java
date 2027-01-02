@@ -11,7 +11,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * Configures Cross-Origin Resource Sharing (CORS) for frontend clients.
  */
 @Configuration
-@EnableConfigurationProperties({SecurityProperties.class, WebhookProperties.class, RateLimitProperties.class})
+@EnableConfigurationProperties({
+        SecurityProperties.class,
+        WebhookProperties.class,
+        RateLimitProperties.class,
+        RetentionProperties.class
+})
 public class WebConfig implements WebMvcConfigurer {
 
     private final SecurityProperties securityProperties;

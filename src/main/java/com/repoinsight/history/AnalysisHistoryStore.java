@@ -77,6 +77,12 @@ public class AnalysisHistoryStore {
                 .update();
     }
 
+    public int deleteOlderThan(Instant cutoff) {
+        return jdbcClient.sql("DELETE FROM analysis_history WHERE created_at < :cutoff")
+                .param("cutoff", Timestamp.from(cutoff))
+                .update();
+    }
+
     private AnalysisHistoryEntry mapRow(ResultSet rs, int rowNum) throws SQLException {
         Timestamp ts = rs.getTimestamp("created_at");
         return new AnalysisHistoryEntry(

@@ -132,6 +132,16 @@ public class IndexingJobStore {
         return findById(jobId).orElse(null);
     }
 
+    public int deleteOlderThan(Instant cutoff) {
+        return jdbcClient.sql("""
+                DELETE FROM indexing_jobs
+                WHERE created_at < :cutoff
+                  AND status IN ('COMPLETED', 'FAILED')
+                """)
+                .param("cutoff", Timestamp.from(cutoff))
+                .update();
+    }
+
     private IndexingJob mapRow(ResultSet rs, int rowNum) throws SQLException {
         String repository = rs.getString("repository");
         String branch = rs.getString("branch");
